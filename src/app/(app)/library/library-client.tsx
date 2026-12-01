@@ -27,7 +27,7 @@ import { useEntryMutations } from "@/hooks/use-entry-mutations";
 import { useSearchModal } from "@/hooks/use-search-modal";
 import { getStatusLabel } from "@/lib/media-formatters";
 import { cn, getMediaHref } from "@/lib/utils";
-import type { Entry } from "@/types/entry";
+import type { LibraryEntry } from "@/types/entry";
 import {
   LibraryEmptyState,
   type LibraryMediumFilter as MediumFilter,
@@ -35,7 +35,7 @@ import {
 } from "./library-empty-state";
 
 interface LibraryClientProps {
-  initialEntries: Entry[];
+  initialEntries: LibraryEntry[];
 }
 
 type SortOption = "updated" | "rating" | "year" | "title";
@@ -121,7 +121,7 @@ export function LibraryClient({ initialEntries }: LibraryClientProps) {
   const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [sortBy, setSortBy] = useState<SortOption>(initialSort);
   const [currentPage, setCurrentPage] = useState(initialPage);
-  const [entries, setEntries] = useState<Entry[]>(initialEntries);
+  const [entries, setEntries] = useState<LibraryEntry[]>(initialEntries);
   const [fadingEntryIds, setFadingEntryIds] = useState<Set<string>>(new Set());
 
   // Keep local entries in sync when initialEntries changes
@@ -228,7 +228,7 @@ export function LibraryClient({ initialEntries }: LibraryClientProps) {
   // Quick status progression & removal mutations with optimistic fade and Undo toast
   const { logEntry, removeEntry } = useEntryMutations<
     { previousStatus?: MediaStatus | null },
-    Entry
+    LibraryEntry
   >({
     onLogMutate: ({ media, status }) => {
       const matchesCurrentTab = activeTab === "all" || activeTab === status;

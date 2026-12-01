@@ -4,11 +4,16 @@ import { ChevronDown, LogOut, Settings, ShieldCheck, User as UserIcon, Users } f
 import Image from "next/image";
 import Link from "next/link";
 import { DropdownMenu } from "radix-ui";
-import type { CurrentUser } from "@/lib/auth";
 import { authClient } from "@/lib/auth-client";
 
+export interface NavUser {
+  username: string;
+  displayName: string;
+  avatarUrl: string | null;
+}
+
 interface NavActionsProps {
-  user: CurrentUser;
+  user: NavUser;
   isAdmin?: boolean;
 }
 

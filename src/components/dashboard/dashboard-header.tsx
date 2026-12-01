@@ -3,7 +3,6 @@
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { openSearch } from "@/hooks/use-search-modal";
-import type { EntryUser } from "@/types/entry";
 
 export interface LibraryCounts {
   doingCount: number;
@@ -13,11 +12,11 @@ export interface LibraryCounts {
 }
 
 interface DashboardHeaderProps {
-  currentUser: EntryUser | null;
+  displayName?: string | null;
   libraryCounts: LibraryCounts;
 }
 
-export function DashboardHeader({ currentUser, libraryCounts }: DashboardHeaderProps) {
+export function DashboardHeader({ displayName, libraryCounts }: DashboardHeaderProps) {
   return (
     <section className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-border pb-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-6">
@@ -26,7 +25,7 @@ export function DashboardHeader({ currentUser, libraryCounts }: DashboardHeaderP
             Dashboard
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-            Welcome back{currentUser?.displayName ? `, ${currentUser.displayName}` : ""}.
+            Welcome back{displayName ? `, ${displayName}` : ""}.
           </p>
         </div>
 

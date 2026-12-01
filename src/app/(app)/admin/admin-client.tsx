@@ -15,24 +15,20 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { CurrentUser } from "@/lib/auth";
 
 export interface Member {
   id: string;
   username: string;
   displayName: string;
-  avatarUrl: string | null;
   createdAt: string;
 }
 
-export type SquadMember = Member;
-
 interface AdminClientProps {
-  currentUser: CurrentUser;
+  currentUserId: string;
   initialMembers: Member[];
 }
 
-export function AdminClient({ currentUser, initialMembers }: AdminClientProps) {
+export function AdminClient({ currentUserId, initialMembers }: AdminClientProps) {
   const router = useRouter();
   const [members, setMembers] = useState<Member[]>(initialMembers);
 
@@ -268,7 +264,7 @@ export function AdminClient({ currentUser, initialMembers }: AdminClientProps) {
 
         <div className="divide-y divide-border/60">
           {members.map((member) => {
-            const isSelf = member.id === currentUser.id;
+            const isSelf = member.id === currentUserId;
             const joinedDate = new Date(member.createdAt).toLocaleDateString(undefined, {
               year: "numeric",
               month: "short",

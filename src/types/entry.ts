@@ -29,3 +29,6 @@ export interface Entry {
   user: EntryUser;
   media: EntryMedia;
 }
+
+export type LibraryEntry = Omit<Entry, "user" | "reviewNote">;
+export type FriendEntry = Omit<Entry, "user">;

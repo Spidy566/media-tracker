@@ -16,19 +16,11 @@ import { CalendarToolbar } from "./components/calendar-toolbar";
 import { MonthGridView } from "./components/month-grid-view";
 import { DayPanel } from "./day-panel";
 
-interface CalendarUser {
-  id: string;
-  username: string;
-  displayName: string;
-  avatarUrl: string | null;
-}
-
 interface CalendarClientProps {
-  currentUser: CalendarUser | null;
   myStatus: Record<string, MediaStatus>;
 }
 
-export function CalendarClient({ currentUser, myStatus: initialMyStatus }: CalendarClientProps) {
+export function CalendarClient({ myStatus: initialMyStatus }: CalendarClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
@@ -70,7 +62,7 @@ export function CalendarClient({ currentUser, myStatus: initialMyStatus }: Calen
   const view = viewParam === "list" ? "list" : "grid";
 
   const mineParam = searchParams.get("mine");
-  const isMyListOnly = Boolean(currentUser && mineParam === "1");
+  const isMyListOnly = mineParam === "1";
 
   const [selectedDayYmd, setSelectedDayYmd] = useState<string | null>(null);
   const [myStatus, setMyStatus] = useState<Record<string, MediaStatus>>(initialMyStatus);
@@ -99,13 +91,13 @@ export function CalendarClient({ currentUser, myStatus: initialMyStatus }: Calen
       if (nextLang !== "all") sp.set("lang", nextLang);
       if (nextTop === 0) sp.set("top", "0");
       if (nextView === "list") sp.set("view", "list");
-      if (nextMine === 1 && currentUser) sp.set("mine", "1");
+      if (nextMine === 1) sp.set("mine", "1");
 
       const queryStr = sp.toString();
       const path = queryStr ? `/calendar?${queryStr}` : "/calendar";
       router.replace(path, { scroll: false });
     },
-    [month, type, lang, isTopOnly, view, isMyListOnly, defaultMonth, currentUser, router],
+    [month, type, lang, isTopOnly, view, isMyListOnly, defaultMonth, router],
   );
 
   const { data, isLoading, isError, refetch } = useQuery<CalendarApiResponse>({
@@ -230,7 +222,6 @@ export function CalendarClient({ currentUser, myStatus: initialMyStatus }: Calen
         isTopOnly={isTopOnly}
         view={view}
         isMyListOnly={isMyListOnly}
-        currentUser={currentUser}
         onUpdateUrl={updateUrl}
         onPrefetchMonth={prefetchMonth}
       />

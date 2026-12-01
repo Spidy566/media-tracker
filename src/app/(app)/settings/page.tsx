@@ -21,7 +21,7 @@ export default async function SettingsPage() {
   const initialHiddenSections = parseHiddenSections(hiddenCookie);
 
   return (
-    <main className="max-w-2xl mx-auto px-4 sm:px-6 py-10 flex-1 w-full space-y-8">
+    <div className="max-w-2xl mx-auto px-4 sm:px-6 py-10 flex-1 w-full space-y-8">
       <div>
         <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
           Settings
@@ -32,6 +32,6 @@ export default async function SettingsPage() {
       </div>
 
       <SettingsClient initialUser={currentUser} initialHiddenSections={initialHiddenSections} />
-    </main>
+    </div>
   );
 }

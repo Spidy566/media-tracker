@@ -3,14 +3,13 @@
 import { Search } from "lucide-react";
 import Link from "next/link";
 import { MobileNav } from "@/components/navbar/mobile-nav";
-import { NavActions } from "@/components/navbar/nav-actions";
+import { NavActions, type NavUser } from "@/components/navbar/nav-actions";
 import { NavTabs } from "@/components/navbar/nav-tabs";
 import { SearchModal } from "@/components/search-modal";
 import { openSearch } from "@/hooks/use-search-modal";
-import type { CurrentUser } from "@/lib/auth";
 
 interface NavBarProps {
-  user: CurrentUser;
+  user: NavUser;
   isAdmin?: boolean;
 }
 

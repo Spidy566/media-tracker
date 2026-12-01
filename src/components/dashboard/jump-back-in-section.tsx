@@ -6,11 +6,11 @@ import { PosterImage } from "@/components/poster-image";
 import { ScrollRow } from "@/components/scroll-row";
 import { getMediaTypeLabel, MediaTypeIcon } from "@/lib/media-formatters";
 import { getMediaHref } from "@/lib/utils";
-import type { Entry } from "@/types/entry";
+import type { LibraryEntry } from "@/types/entry";
 
 interface JumpBackInSectionProps {
-  activeItems: Entry[];
-  onMarkDone: (entry: Entry) => void;
+  activeItems: LibraryEntry[];
+  onMarkDone: (entry: LibraryEntry) => void;
   isPending?: boolean;
 }
 

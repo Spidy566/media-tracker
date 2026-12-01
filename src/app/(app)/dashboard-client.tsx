@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import type { UnifiedSearchResult } from "@/app/api/search/route";
 import { DashboardHeader, type LibraryCounts } from "@/components/dashboard/dashboard-header";
 import { JumpBackInSection } from "@/components/dashboard/jump-back-in-section";
 import { LastTrackedSection } from "@/components/dashboard/last-tracked-section";
@@ -10,25 +9,25 @@ import { QueueSection } from "@/components/dashboard/queue-section";
 import { TrendingSection } from "@/components/dashboard/trending-section";
 import { useEntryMutations } from "@/hooks/use-entry-mutations";
 import type { HomeSection } from "@/lib/home-prefs";
-import type { Entry, EntryUser } from "@/types/entry";
+import type { LibraryEntry } from "@/types/entry";
+import type { UnifiedSearchResult } from "@/types/search";
 
 export type { LibraryCounts };
 
 interface DashboardClientProps {
-  currentUser: EntryUser | null;
+  displayName: string;
   libraryCounts: LibraryCounts;
-  activeItems: Entry[];
-  queueItems?: Entry[];
-  recentEntries: Entry[];
+  activeItems: LibraryEntry[];
+  queueItems?: LibraryEntry[];
+  recentEntries: LibraryEntry[];
   trendingMovies: UnifiedSearchResult[];
   trendingTv: UnifiedSearchResult[];
   trendingGames: UnifiedSearchResult[];
-  initialEntries?: Entry[];
   hiddenSections?: HomeSection[];
 }
 
 export function DashboardClient({
-  currentUser,
+  displayName,
   libraryCounts,
   activeItems,
   queueItems = [],
@@ -42,10 +41,10 @@ export function DashboardClient({
   const { logEntry: setQuickStatus, isLogging: isPending } = useEntryMutations();
 
   return (
-    <div className="w-full min-h-screen bg-background text-foreground flex flex-col pb-24">
+    <div className="w-full flex-1 bg-background text-foreground flex flex-col pb-12">
       <div className="w-full px-4 sm:px-6 md:px-8 lg:px-12 py-8 space-y-10 sm:space-y-12">
         {/* 1. Header + Live Pulse Strip */}
-        <DashboardHeader currentUser={currentUser} libraryCounts={libraryCounts} />
+        <DashboardHeader displayName={displayName} libraryCounts={libraryCounts} />
 
         {/* 2. Jump Back In (In-Progress) */}
         {!hiddenSections.includes("jump") && (

@@ -3,10 +3,10 @@
 import { Compass, Film, Gamepad2, Tv } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import type { UnifiedSearchResult } from "@/app/api/search/route";
 import { MediaCard, type MediaStatus } from "@/components/media-card";
 import { ScrollRow } from "@/components/scroll-row";
 import { cn, getMediaHref } from "@/lib/utils";
+import type { UnifiedSearchResult } from "@/types/search";
 
 interface TrendingSectionProps {
   trendingMovies: UnifiedSearchResult[];

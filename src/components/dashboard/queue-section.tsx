@@ -5,11 +5,11 @@ import Link from "next/link";
 import { MediaCard, type MediaStatus } from "@/components/media-card";
 import { ScrollRow } from "@/components/scroll-row";
 import { getMediaHref } from "@/lib/utils";
-import type { Entry } from "@/types/entry";
+import type { LibraryEntry } from "@/types/entry";
 
 interface QueueSectionProps {
-  queueItems: Entry[];
-  onQuickStatus: (media: Entry["media"], status: MediaStatus) => void;
+  queueItems: LibraryEntry[];
+  onQuickStatus: (media: LibraryEntry["media"], status: MediaStatus) => void;
   onOpenRoulette: () => void;
 }
 

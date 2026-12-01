@@ -104,7 +104,6 @@ interface CalendarToolbarProps {
   isTopOnly: boolean;
   view: "grid" | "list";
   isMyListOnly: boolean;
-  currentUser: { id: string } | null;
   onUpdateUrl: (updates: {
     month?: string;
     type?: string;
@@ -127,7 +126,6 @@ export function CalendarToolbar({
   isTopOnly,
   view,
   isMyListOnly,
-  currentUser,
   onUpdateUrl,
   onPrefetchMonth,
 }: CalendarToolbarProps) {
@@ -341,14 +339,12 @@ export function CalendarToolbar({
               activeTrackClass="bg-foreground"
               onToggle={() => onUpdateUrl({ top: isTopOnly ? 0 : 1 })}
             />
-            {currentUser && (
-              <ToolbarSwitch
-                label="In My Queue"
-                checked={isMyListOnly}
-                activeTrackClass="bg-status-queue text-background"
-                onToggle={() => onUpdateUrl({ mine: isMyListOnly ? 0 : 1 })}
-              />
-            )}
+            <ToolbarSwitch
+              label="In My Queue"
+              checked={isMyListOnly}
+              activeTrackClass="bg-status-queue text-background"
+              onToggle={() => onUpdateUrl({ mine: isMyListOnly ? 0 : 1 })}
+            />
           </div>
         </div>
       </div>

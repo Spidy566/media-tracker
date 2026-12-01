@@ -1,5 +1,4 @@
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
 import { NavBar } from "@/components/nav-bar";
 import { getCurrentUser, isAdmin } from "@/lib/auth";
 
@@ -13,10 +12,15 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <>
-      <Suspense fallback={<div className="h-20 bg-background border-b border-border" />}>
-        <NavBar user={user} isAdmin={userIsAdmin} />
-      </Suspense>
-      <div className="pt-20 pb-20 md:pb-0 min-h-screen flex flex-col">{children}</div>
+      <NavBar
+        user={{
+          username: user.username,
+          displayName: user.displayName,
+          avatarUrl: user.avatarUrl,
+        }}
+        isAdmin={userIsAdmin}
+      />
+      <main className="pt-20 pb-20 md:pb-0 flex-1 flex flex-col">{children}</main>
     </>
   );
 }

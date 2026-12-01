@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { type MediaStatus, mediaItems, userMediaEntries } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
@@ -7,10 +8,13 @@ import { getTrendingGames, getTrendingTmdb } from "@/lib/media-discover";
 import type { UnifiedSearchResult } from "@/types/search";
 import { ExploreClient } from "./explore-client";
 
-export const metadata = {
+export const metadata: Metadata = {
   title: "Explore — Tracklist",
   description: "Explore the catalog and discover related movies, TV shows, and games.",
 };
+
+// TMDB's trending endpoint returns 20 items per page, so match across all three sources.
+const TRENDING_LIMIT = 20;
 
 export default async function ExplorePage() {
   const user = await getCurrentUser();
@@ -19,9 +23,9 @@ export default async function ExplorePage() {
   }
 
   const [movies, tvShows, games, userEntries] = await Promise.all([
-    getTrendingTmdb("movie", 28),
-    getTrendingTmdb("tv", 28),
-    getTrendingGames(28),
+    getTrendingTmdb("movie", TRENDING_LIMIT),
+    getTrendingTmdb("tv", TRENDING_LIMIT),
+    getTrendingGames(TRENDING_LIMIT),
     db
       .select({
         id: userMediaEntries.id,
@@ -38,7 +42,7 @@ export default async function ExplorePage() {
   for (const entry of userEntries) {
     initialTrackedMap[entry.externalId] = {
       id: entry.id,
-      status: entry.status as MediaStatus,
+      status: entry.status,
     };
   }
 

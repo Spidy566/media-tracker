@@ -1,11 +1,17 @@
 import { Star } from "lucide-react";
+import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { cache } from "react";
 import { PosterImage } from "@/components/poster-image";
+import type { MediaType } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import { getMediaDetails } from "@/lib/media-details";
+import { getMediaTypeLabel } from "@/lib/media-formatters";
 import { getHeroTitleSizeClass } from "@/lib/typography";
 import { cn } from "@/lib/utils";
+import type { Entry } from "@/types/entry";
+import type { MediaDetails } from "@/types/media-details";
 import { CastSection } from "./cast-section";
 import { CollectionSection } from "./collection-section";
 import { CrewSection } from "./crew-section";
@@ -19,6 +25,65 @@ import { TrailerEmbed } from "./trailer-embed";
 import { TvDetailsSection } from "./tv-details-section";
 import { WatchProvidersSection } from "./watch-providers-section";
 
+function isValidMediaType(type: string): type is MediaType {
+  return type === "movie" || type === "tv" || type === "game";
+}
+
+const getCachedMediaDetails = cache((type: MediaType, id: string, userId: string) =>
+  getMediaDetails(type, id, userId),
+);
+
+function getCreatorByline(details: MediaDetails, type: MediaType) {
+  if (!details.creator) return null;
+
+  if (details.directors && details.directors.length > 0) {
+    return {
+      text: `Directed by ${details.creator}`,
+      href: `/person/${details.directors[0].id}`,
+    };
+  }
+
+  if (details.creators && details.creators.length > 0) {
+    return {
+      text: `Created by ${details.creator}`,
+      href: `/person/${details.creators[0].id}`,
+    };
+  }
+
+  const prefix = type === "movie" ? "Directed by" : type === "tv" ? "Created by" : "Developed by";
+  return {
+    text: `${prefix} ${details.creator}`,
+    href: null,
+  };
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ type: string; id: string }>;
+}): Promise<Metadata> {
+  const { type, id } = await params;
+  if (!isValidMediaType(type) || !/^\d+$/.test(id)) {
+    return { title: "Title Not Found — Tracklist" };
+  }
+
+  const currentUser = await getCurrentUser();
+  if (!currentUser) {
+    return { title: "Tracklist" };
+  }
+
+  const details = await getCachedMediaDetails(type, id, currentUser.id);
+  if (!details) {
+    return { title: "Title Not Found — Tracklist" };
+  }
+
+  const yearSuffix = details.releaseYear ? ` (${details.releaseYear})` : "";
+  return {
+    title: `${details.title}${yearSuffix} — Tracklist`,
+    description: details.summary || `${details.title} on Tracklist.`,
+  };
+}
+
 export default async function MediaDetailPage({
   params,
 }: {
@@ -26,22 +91,29 @@ export default async function MediaDetailPage({
 }) {
   const { type, id } = await params;
 
-  if (type !== "movie" && type !== "tv" && type !== "game") {
-    notFound();
-  }
-  if (!/^\d+$/.test(id)) {
+  if (!isValidMediaType(type) || !/^\d+$/.test(id)) {
     notFound();
   }
 
   const currentUser = await getCurrentUser();
-  const details = await getMediaDetails(type, id, currentUser?.id);
+  if (!currentUser) {
+    redirect("/login");
+  }
 
+  const details = await getCachedMediaDetails(type, id, currentUser.id);
   if (!details) {
     notFound();
   }
 
-  const myEntry = details.squadEntries.find((e) => e.user.id === currentUser?.id) || null;
-  const friendEntries = details.squadEntries.filter((e) => e.user.id !== currentUser?.id);
+  let myEntry: Entry | null = null;
+  const friendEntries: Entry[] = [];
+  for (const entry of details.squadEntries) {
+    if (entry.user.id === currentUser.id) {
+      myEntry = entry;
+    } else {
+      friendEntries.push(entry);
+    }
+  }
 
   const mediaData = {
     id: details.id,
@@ -56,11 +128,11 @@ export default async function MediaDetailPage({
     genres: details.genres,
   };
 
-  const isGame = type === "game";
-  const typeLabel = type === "movie" ? "Film" : type === "tv" ? "TV Series" : "Game";
+  const typeLabel = getMediaTypeLabel(type);
+  const creatorByline = getCreatorByline(details, type);
 
   return (
-    <div className="min-h-screen bg-background text-foreground pb-24">
+    <div className="flex-1 bg-background text-foreground pb-16">
       {/* 1. Cinematic Backdrop Banner (Letterboxd / Backloggd) */}
       <MediaDetailBanner
         backdropUrl={details.backdropUrl}
@@ -70,7 +142,7 @@ export default async function MediaDetailPage({
         {/* 2. Responsive 2-Column Split: Sticky Sidebar + Main Editorial Column */}
         <div className="flex flex-col lg:flex-row gap-8 lg:gap-10 items-start">
           {/* LEFT COLUMN: Poster, Letterboxd Stats Bar, Log Card & Where to Watch */}
-          <div className="w-full lg:w-72 shrink-0 space-y-4 lg:sticky lg:top-20 lg:self-start">
+          <div className="w-full lg:w-72 shrink-0 space-y-4 lg:sticky lg:top-24 lg:self-start">
             {/* Desktop Large Poster Artwork (2:3 aspect with hairline frame) */}
             <div className="hidden lg:block relative aspect-2/3 w-full rounded-2xl overflow-hidden bg-card border border-border shadow-2xl">
               <PosterImage
@@ -109,24 +181,28 @@ export default async function MediaDetailPage({
                   {details.title}
                 </h1>
 
-                {details.creator && (
-                  <p className="text-xs text-muted-foreground font-medium truncate">
-                    {type === "movie"
-                      ? `Directed by ${details.creator}`
-                      : type === "tv"
-                        ? `Created by ${details.creator}`
-                        : `Developed by ${details.creator}`}
-                  </p>
-                )}
+                {creatorByline &&
+                  (creatorByline.href ? (
+                    <Link
+                      href={creatorByline.href}
+                      className="text-xs text-muted-foreground font-medium truncate hover:text-brand transition block"
+                    >
+                      {creatorByline.text}
+                    </Link>
+                  ) : (
+                    <p className="text-xs text-muted-foreground font-medium truncate">
+                      {creatorByline.text}
+                    </p>
+                  ))}
 
                 {details.externalScore !== null && (
                   <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-card border border-border text-xs text-foreground font-medium mt-1">
-                    <Star className="size-3 text-rating fill-rating" />
+                    <Star className="size-3 text-rating fill-rating" aria-hidden="true" />
                     <span className="font-mono font-semibold tabular-nums">
                       {details.externalScore}
                     </span>
                     <span className="text-[10px] text-muted-foreground">
-                      {isGame ? "IGDB" : "TMDB"}
+                      {type === "game" ? "IGDB" : "TMDB"}
                     </span>
                   </div>
                 )}
@@ -137,11 +213,11 @@ export default async function MediaDetailPage({
             <div className="hidden lg:grid grid-cols-3 divide-x divide-border/60 bg-card border border-border rounded-xl py-2 px-1 text-center shadow-2xs select-none">
               <div className="px-2">
                 <div className="font-mono font-semibold text-xs text-foreground flex items-center justify-center gap-1 tabular-nums">
-                  <Star className="size-3 text-rating fill-rating" />
+                  <Star className="size-3 text-rating fill-rating" aria-hidden="true" />
                   <span>{details.externalScore !== null ? details.externalScore : "—"}</span>
                 </div>
                 <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide block">
-                  {isGame ? "IGDB" : "TMDB"}
+                  {type === "game" ? "IGDB" : "TMDB"}
                 </span>
               </div>
 
@@ -149,7 +225,7 @@ export default async function MediaDetailPage({
                 <div className="font-mono font-semibold text-xs text-foreground flex items-center justify-center gap-1 tabular-nums">
                   {details.squadRatingAverage !== null ? (
                     <>
-                      <Star className="size-3 text-rating fill-rating" />
+                      <Star className="size-3 text-rating fill-rating" aria-hidden="true" />
                       <span>{details.squadRatingAverage.toFixed(1)}</span>
                     </>
                   ) : (
@@ -179,7 +255,7 @@ export default async function MediaDetailPage({
             />
 
             {/* Desktop "Where to watch" panel (Letterboxd layout: lives directly under poster/action box) */}
-            {!isGame && details.watchProviders && (
+            {type !== "game" && details.watchProviders && (
               <div className="hidden lg:block">
                 <WatchProvidersSection watchProviders={details.watchProviders} />
               </div>
@@ -197,27 +273,18 @@ export default async function MediaDetailPage({
                 </span>
                 <span>•</span>
                 <span className="font-medium text-foreground/80">{typeLabel}</span>
-                {details.creator && (
+                {creatorByline && (
                   <>
                     <span>•</span>
-                    {details.directors && details.directors.length > 0 ? (
+                    {creatorByline.href ? (
                       <Link
-                        href={`/person/${details.directors[0].id}`}
+                        href={creatorByline.href}
                         className="text-foreground font-medium hover:text-brand transition"
                       >
-                        Directed by {details.creator}
-                      </Link>
-                    ) : details.creators && details.creators.length > 0 ? (
-                      <Link
-                        href={`/person/${details.creators[0].id}`}
-                        className="text-foreground font-medium hover:text-brand transition"
-                      >
-                        Created by {details.creator}
+                        {creatorByline.text}
                       </Link>
                     ) : (
-                      <span className="text-foreground font-medium">
-                        {isGame ? `Developed by ${details.creator}` : details.creator}
-                      </span>
+                      <span className="text-foreground font-medium">{creatorByline.text}</span>
                     )}
                   </>
                 )}
@@ -267,14 +334,14 @@ export default async function MediaDetailPage({
             )}
 
             {/* Mobile "Where to Watch" (rendered on mobile when hidden in sidebar) */}
-            {!isGame && details.watchProviders && (
+            {type !== "game" && details.watchProviders && (
               <div className="lg:hidden">
                 <WatchProvidersSection watchProviders={details.watchProviders} />
               </div>
             )}
 
             {/* Games Section: How Long to Beat, Platforms, Modes, Credits, Screenshots */}
-            {isGame && (
+            {type === "game" ? (
               <GameDetailsSection
                 timeToBeat={details.timeToBeat}
                 platforms={details.platforms}
@@ -283,10 +350,8 @@ export default async function MediaDetailPage({
                 publisher={details.publisher}
                 screenshots={details.screenshots}
               />
-            )}
-
-            {/* Movies & TV: Cast FIRST (Letterboxd priority), then Crew, then TV Seasons */}
-            {!isGame && (
+            ) : (
+              /* Movies & TV: Cast FIRST (Letterboxd priority), then Crew, then TV Seasons */
               <>
                 <CastSection cast={details.cast} />
                 <CrewSection
@@ -295,7 +360,7 @@ export default async function MediaDetailPage({
                   composer={details.composer}
                   composers={details.composers}
                   creators={details.creators}
-                  mediaType={type as "movie" | "tv"}
+                  mediaType={type}
                 />
                 {type === "tv" && (
                   <TvDetailsSection
@@ -323,7 +388,7 @@ export default async function MediaDetailPage({
             <CollectionSection
               collection={details.collection}
               franchise={details.franchise}
-              mediaType={type as "movie" | "tv" | "game"}
+              mediaType={type}
             />
 
             {/* Recommendations / More Like This */}

@@ -6,10 +6,10 @@ import { MediaGrid } from "@/components/media-grid";
 import type { MediaStatus } from "@/db/schema";
 import { useEntryMutations } from "@/hooks/use-entry-mutations";
 import { cn, getMediaHref } from "@/lib/utils";
-import type { Entry } from "@/types/entry";
+import type { FriendEntry } from "@/types/entry";
 
 export interface FriendProfileClientProps {
-  entries: Entry[];
+  entries: FriendEntry[];
 }
 
 export function FriendProfileClient({ entries }: FriendProfileClientProps) {

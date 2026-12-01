@@ -2,13 +2,15 @@ import { and, eq, inArray } from "drizzle-orm";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Image from "next/image";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { cache } from "react";
 import { BackButton } from "@/app/(app)/media/[type]/[id]/back-button";
 import { MediaCard } from "@/components/media-card";
 import { ScrollRow } from "@/components/scroll-row";
-import { mediaItems, userMediaEntries } from "@/db/schema";
+import { type MediaStatus, mediaItems, userMediaEntries } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { normalizePosterUrl } from "@/lib/image-url";
 import { getPersonDetails } from "@/lib/person-details";
 import { HIDE_POSTERS_COOKIE } from "@/lib/poster-cookie";
 import { getMediaHref } from "@/lib/utils";
@@ -17,23 +19,37 @@ import { Filmography } from "./filmography";
 
 // --- Helpers ---
 
-function computeAge(birthday: string, deathday?: string | null): string {
+const getCachedPersonDetails = cache((personId: number) => getPersonDetails(personId));
+
+function computeAge(birthday: string, deathday?: string | null): string | null {
   const birth = new Date(birthday);
+  if (Number.isNaN(birth.getTime())) return null;
+
   const end = deathday ? new Date(deathday) : new Date();
-  let age = end.getFullYear() - birth.getFullYear();
-  const m = end.getMonth() - birth.getMonth();
-  if (m < 0 || (m === 0 && end.getDate() < birth.getDate())) age--;
-  if (deathday) {
-    return `${age} (died)`;
+  if (Number.isNaN(end.getTime())) return null;
+
+  const endYear = deathday ? end.getUTCFullYear() : end.getFullYear();
+  const endMonth = deathday ? end.getUTCMonth() : end.getMonth();
+  const endDay = deathday ? end.getUTCDate() : end.getDate();
+
+  let age = endYear - birth.getUTCFullYear();
+  if (
+    endMonth < birth.getUTCMonth() ||
+    (endMonth === birth.getUTCMonth() && endDay < birth.getUTCDate())
+  ) {
+    age--;
   }
-  return `${age} years old`;
+
+  return deathday ? `${age} (died)` : `${age} years old`;
 }
 
 function getInitials(name: string): string {
   return name
-    .split(" ")
-    .map((n) => n[0])
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
     .slice(0, 2)
+    .map((n) => n[0].toUpperCase())
     .join("");
 }
 
@@ -45,10 +61,13 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  if (!/^\d+$/.test(id)) return { title: "Person not found" };
+  if (!/^\d+$/.test(id)) return { title: "Person Not Found — Tracklist" };
 
-  const person = await getPersonDetails(Number(id));
-  if (!person) return { title: "Person not found" };
+  const currentUser = await getCurrentUser();
+  if (!currentUser) return { title: "Tracklist" };
+
+  const person = await getCachedPersonDetails(Number(id));
+  if (!person) return { title: "Person Not Found — Tracklist" };
 
   return {
     title: `${person.name} — Tracklist`,
@@ -65,8 +84,12 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
 
   if (!/^\d+$/.test(id)) notFound();
 
-  const [person, currentUser] = await Promise.all([getPersonDetails(Number(id)), getCurrentUser()]);
+  const currentUser = await getCurrentUser();
+  if (!currentUser) {
+    redirect("/login");
+  }
 
+  const person = await getCachedPersonDetails(Number(id));
   if (!person) notFound();
 
   // Stealth mode check
@@ -76,57 +99,37 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
     ? savedPosters === "1"
     : process.env.NEXT_PUBLIC_STEALTH_MODE === "true";
 
-  // --- Squad overlap ---
-  // Collect all externalIds from the person's credits
+  // --- Library overlap ---
   const allExternalIds = new Set<string>();
   for (const c of person.castCredits) allExternalIds.add(c.externalId);
   for (const g of person.crewGroups) {
     for (const c of g.credits) allExternalIds.add(c.externalId);
   }
 
-  const statusMap: Record<string, string> = {};
+  const statusMap: Record<string, MediaStatus> = {};
   let loggedCount = 0;
 
-  if (currentUser && allExternalIds.size > 0) {
+  if (allExternalIds.size > 0) {
     try {
-      const externalIdArray = [...allExternalIds];
-      const matchedMedia = await db
+      const entries = await db
         .select({
           externalId: mediaItems.externalId,
-          mediaItemId: mediaItems.id,
+          status: userMediaEntries.status,
         })
-        .from(mediaItems)
-        .where(inArray(mediaItems.externalId, externalIdArray));
+        .from(userMediaEntries)
+        .innerJoin(mediaItems, eq(userMediaEntries.mediaItemId, mediaItems.id))
+        .where(
+          and(
+            eq(userMediaEntries.userId, currentUser.id),
+            inArray(mediaItems.externalId, [...allExternalIds]),
+          ),
+        );
 
-      if (matchedMedia.length > 0) {
-        const mediaIdToExternalId = new Map<string, string>();
-        for (const m of matchedMedia) mediaIdToExternalId.set(m.mediaItemId, m.externalId);
-
-        const entries = await db
-          .select({
-            mediaItemId: userMediaEntries.mediaItemId,
-            status: userMediaEntries.status,
-          })
-          .from(userMediaEntries)
-          .where(
-            and(
-              eq(userMediaEntries.userId, currentUser.id),
-              inArray(
-                userMediaEntries.mediaItemId,
-                matchedMedia.map((m) => m.mediaItemId),
-              ),
-            ),
-          );
-
-        for (const e of entries) {
-          const extId = mediaIdToExternalId.get(e.mediaItemId);
-          if (extId) {
-            statusMap[extId] = e.status;
-          }
-        }
-
-        loggedCount = entries.length;
+      for (const e of entries) {
+        statusMap[e.externalId] = e.status;
       }
+
+      loggedCount = entries.length;
     } catch (err) {
       console.warn("Failed to fetch logged titles for person:", err);
     }
@@ -136,27 +139,18 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
     ? `https://image.tmdb.org/t/p/h632${person.profilePath}`
     : null;
   const initials = getInitials(person.name);
+  const ageStr = person.birthday ? computeAge(person.birthday, person.deathday) : null;
 
-  // Age / lifespan
-  let ageStr: string | null = null;
-  if (person.birthday) {
-    ageStr = computeAge(person.birthday, person.deathday);
-  }
-
-  // Meta line parts
   const metaParts: string[] = [];
   if (person.knownForDepartment) metaParts.push(person.knownForDepartment);
   if (ageStr) metaParts.push(ageStr);
   if (person.placeOfBirth) metaParts.push(person.placeOfBirth);
 
-  // Logged titles summary line
-  const showLoggedLine = loggedCount > 0;
-
   const totalCredits =
     person.castCredits.length + person.crewGroups.reduce((acc, g) => acc + g.credits.length, 0);
 
   return (
-    <div className="min-h-screen bg-background text-foreground pb-20">
+    <div className="flex-1 bg-background text-foreground pb-16">
       {/* Compact header bar with back button */}
       <div className="h-16 sm:h-20 bg-muted/30 border-b border-border/50">
         <div className="max-w-6xl mx-auto px-4 sm:px-8 h-full flex items-center">
@@ -202,28 +196,23 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
         {/* Known for */}
         {person.knownFor.length > 0 && (
           <ScrollRow title={<h2 className="text-xs font-semibold text-foreground">Known for</h2>}>
-            {person.knownFor.map((credit) => {
-              return (
-                <div key={credit.externalId} className="w-36 sm:w-44 shrink-0 snap-start">
-                  <MediaCard
-                    title={credit.title}
-                    mediaType={credit.mediaType}
-                    posterUrl={
-                      credit.posterPath
-                        ? `https://image.tmdb.org/t/p/w780${credit.posterPath}`
-                        : null
-                    }
-                    releaseYear={credit.year}
-                    href={getMediaHref(credit)}
-                  />
-                </div>
-              );
-            })}
+            {person.knownFor.map((credit) => (
+              <div key={credit.externalId} className="w-36 sm:w-44 shrink-0 snap-start">
+                <MediaCard
+                  title={credit.title}
+                  mediaType={credit.mediaType}
+                  posterUrl={normalizePosterUrl(credit.posterPath)}
+                  releaseYear={credit.year}
+                  currentStatus={statusMap[credit.externalId] ?? null}
+                  href={getMediaHref(credit)}
+                />
+              </div>
+            ))}
           </ScrollRow>
         )}
 
         {/* Logged titles summary */}
-        {showLoggedLine && (
+        {loggedCount > 0 && (
           <p className="text-xs text-muted-foreground">
             You&apos;ve logged <span className="font-semibold text-foreground">{loggedCount}</span>{" "}
             of their titles
@@ -238,7 +227,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
               castCredits={person.castCredits}
               crewGroups={person.crewGroups}
               hiddenCount={person.hiddenCount}
-              statusMap={statusMap as Record<string, "want_to" | "doing" | "done" | "dropped">}
+              statusMap={statusMap}
               knownForDepartment={person.knownForDepartment}
             />
           </div>

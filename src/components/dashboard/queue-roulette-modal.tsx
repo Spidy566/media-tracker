@@ -6,13 +6,13 @@ import { useCallback, useEffect, useState } from "react";
 import { PosterImage } from "@/components/poster-image";
 import { getMediaTypeLabel } from "@/lib/media-formatters";
 import { getMediaHref } from "@/lib/utils";
-import type { Entry } from "@/types/entry";
+import type { LibraryEntry } from "@/types/entry";
 
 interface QueueRouletteModalProps {
   isOpen: boolean;
   onClose: () => void;
-  entries: Entry[];
-  onStartDoing: (entry: Entry) => void;
+  entries: LibraryEntry[];
+  onStartDoing: (entry: LibraryEntry) => void;
 }
 
 export function QueueRouletteModal({
@@ -22,7 +22,7 @@ export function QueueRouletteModal({
   onStartDoing,
 }: QueueRouletteModalProps) {
   const router = useRouter();
-  const [selectedEntry, setSelectedEntry] = useState<Entry | null>(null);
+  const [selectedEntry, setSelectedEntry] = useState<LibraryEntry | null>(null);
   const [isSpinning, setIsSpinning] = useState(false);
 
   // Spin roulette logic

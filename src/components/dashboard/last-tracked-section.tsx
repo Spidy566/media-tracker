@@ -11,10 +11,10 @@ import {
   MediaTypeIcon,
 } from "@/lib/media-formatters";
 import { cn, getMediaHref } from "@/lib/utils";
-import type { Entry } from "@/types/entry";
+import type { LibraryEntry } from "@/types/entry";
 
 interface LastTrackedSectionProps {
-  recentEntries: Entry[];
+  recentEntries: LibraryEntry[];
 }
 
 export function LastTrackedSection({ recentEntries }: LastTrackedSectionProps) {

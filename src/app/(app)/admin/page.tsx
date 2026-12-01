@@ -1,22 +1,22 @@
 import { asc } from "drizzle-orm";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { users } from "@/db/schema";
 import { getCurrentUser, isAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { AdminClient, type Member } from "./admin-client";
 
 export const metadata: Metadata = {
-  title: "Admin · Tracklist",
+  title: "Admin — Tracklist",
   description: "Member and access management.",
 };
 
-export const dynamic = "force-dynamic";
-
 export default async function AdminPage() {
   const currentUser = await getCurrentUser();
-
-  if (!currentUser || !isAdmin(currentUser)) {
+  if (!currentUser) {
+    redirect("/login");
+  }
+  if (!isAdmin(currentUser)) {
     notFound();
   }
 
@@ -25,7 +25,6 @@ export default async function AdminPage() {
       id: users.id,
       username: users.username,
       displayName: users.displayName,
-      avatarUrl: users.avatarUrl,
       createdAt: users.createdAt,
     })
     .from(users)
@@ -36,5 +35,5 @@ export default async function AdminPage() {
     createdAt: m.createdAt.toISOString(),
   }));
 
-  return <AdminClient currentUser={currentUser} initialMembers={members} />;
+  return <AdminClient currentUserId={currentUser.id} initialMembers={members} />;
 }

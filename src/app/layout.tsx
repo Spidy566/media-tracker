@@ -52,20 +52,13 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      suppressHydrationWarning
       className={`${barlowCondensed.variable} ${hostGrotesk.variable} ${geistMono.variable} dark h-full antialiased`}
     >
-      <head>
-        <meta name="darkreader-lock" content="true" />
-      </head>
-      <body
-        suppressHydrationWarning
-        className="min-h-full flex flex-col bg-background text-foreground"
-      >
+      <body className="min-h-full flex flex-col bg-background text-foreground">
         <QueryProvider>
           <PosterProvider initialHidden={hidePosters}>
             <TooltipProvider>
-              <main className="flex-1 pb-16 md:pb-0">{children}</main>
+              <div className="flex-1 flex flex-col">{children}</div>
             </TooltipProvider>
           </PosterProvider>
         </QueryProvider>
