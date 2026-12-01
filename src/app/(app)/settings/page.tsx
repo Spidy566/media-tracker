@@ -6,7 +6,7 @@ import { HOME_HIDDEN_COOKIE, parseHiddenSections } from "@/lib/home-prefs";
 import { SettingsClient } from "./settings-client";
 
 export const metadata: Metadata = {
-  title: "Settings - Tracklist",
+  title: "Settings — Tracklist",
   description: "Manage your preferences and profile.",
 };
 

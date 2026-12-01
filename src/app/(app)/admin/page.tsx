@@ -35,5 +35,5 @@ export default async function AdminPage() {
     createdAt: m.createdAt.toISOString(),
   }));
 
-  return <AdminClient currentUserId={currentUser.id} initialMembers={members} />;
+  return <AdminClient currentUserId={currentUser.id} members={members} />;
 }

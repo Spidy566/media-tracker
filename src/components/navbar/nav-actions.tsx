@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, LogOut, Settings, ShieldCheck, User as UserIcon, Users } from "lucide-react";
+import { ChevronDown, LogOut, Settings, ShieldCheck, User as UserIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { DropdownMenu } from "radix-ui";
@@ -87,16 +87,6 @@ export function NavActions({ user, isAdmin = false }: NavActionsProps) {
               >
                 <UserIcon className="size-4 text-muted-foreground" strokeWidth={1.75} />
                 <span>Profile</span>
-              </Link>
-            </DropdownMenu.Item>
-
-            <DropdownMenu.Item asChild>
-              <Link
-                href={`/friends/${user.username}`}
-                className="flex items-center gap-2.5 px-3 py-2 text-xs sm:text-sm rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus:outline-none focus:bg-muted focus:text-foreground"
-              >
-                <Users className="size-4 text-muted-foreground" strokeWidth={1.75} />
-                <span>Public Profile</span>
               </Link>
             </DropdownMenu.Item>
 

@@ -9,7 +9,6 @@ const NAV_TABS = [
   { label: "Library", href: "/library" },
   { label: "Explore", href: "/explore" },
   { label: "Calendar", href: "/calendar" },
-  { label: "Friends", href: "/friends" },
 ];
 
 export function NavTabs() {

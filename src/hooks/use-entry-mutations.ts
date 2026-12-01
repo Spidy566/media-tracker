@@ -19,8 +19,10 @@ export interface RemoveEntryVariables<TMeta = unknown> {
 interface UseEntryMutationsOptions<TLogMeta = unknown, TRemoveMeta = unknown> {
   onLogMutate?: (variables: LogEntryVariables<TLogMeta>) => void;
   onLogSuccess?: (data: unknown, variables: LogEntryVariables<TLogMeta>) => void;
+  onLogError?: (error: Error, variables: LogEntryVariables<TLogMeta>) => void;
   onRemoveMutate?: (variables: RemoveEntryVariables<TRemoveMeta>) => void;
   onRemoveSuccess?: (data: unknown, variables: RemoveEntryVariables<TRemoveMeta>) => void;
+  onRemoveError?: (error: Error, variables: RemoveEntryVariables<TRemoveMeta>) => void;
 }
 
 /**
@@ -54,7 +56,8 @@ export function useEntryMutations<TLogMeta = unknown, TRemoveMeta = unknown>(
         });
       }
     },
-    onError: (err: Error) => {
+    onError: (err: Error, variables) => {
+      options.onLogError?.(err, variables);
       if (err.message !== "Unauthorized") {
         toast.error("Failed to update status");
       }
@@ -78,7 +81,8 @@ export function useEntryMutations<TLogMeta = unknown, TRemoveMeta = unknown>(
         });
       }
     },
-    onError: (err: Error) => {
+    onError: (err: Error, variables) => {
+      options.onRemoveError?.(err, variables);
       if (err.message !== "Unauthorized") {
         toast.error("Failed to remove from library");
       }

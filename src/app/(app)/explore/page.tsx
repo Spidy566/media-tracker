@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 import { type MediaStatus, mediaItems, userMediaEntries } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -56,5 +57,9 @@ export default async function ExplorePage() {
     if (tvShows[i]) initialTitles.push(tvShows[i]);
   }
 
-  return <ExploreClient initialTitles={initialTitles} initialTrackedMap={initialTrackedMap} />;
+  return (
+    <Suspense fallback={<div className="flex-1 bg-background" />}>
+      <ExploreClient initialTitles={initialTitles} initialTrackedMap={initialTrackedMap} />
+    </Suspense>
+  );
 }

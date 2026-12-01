@@ -7,8 +7,6 @@ import type { IGDBGameItem } from "@/types/igdb";
 import type { UnifiedSearchResult } from "@/types/search";
 import type { TMDBResponse } from "@/types/tmdb";
 
-export type { UnifiedSearchResult };
-
 export async function GET(request: NextRequest) {
   const authResult = await requireUser(request);
   if (authResult instanceof NextResponse) {

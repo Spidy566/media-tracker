@@ -2,10 +2,10 @@
 
 import type { CurrentUser } from "@/lib/auth";
 import type { HomeSection } from "@/lib/home-prefs";
-import { DangerZoneCard } from "./components/danger-zone-card";
-import { PreferencesCard } from "./components/preferences-card";
-import { ProfileCard } from "./components/profile-card";
-import { SecurityCard } from "./components/security-card";
+import { DangerZoneCard } from "./_components/danger-zone-card";
+import { PreferencesCard } from "./_components/preferences-card";
+import { ProfileCard } from "./_components/profile-card";
+import { SecurityCard } from "./_components/security-card";
 
 interface SettingsClientProps {
   initialUser: CurrentUser;
@@ -14,7 +14,7 @@ interface SettingsClientProps {
 
 export function SettingsClient({ initialUser, initialHiddenSections = [] }: SettingsClientProps) {
   return (
-    <div className="space-y-8 max-w-4xl">
+    <div className="space-y-8">
       {/* 1. Profile Information & Privacy */}
       <ProfileCard user={initialUser} />
 

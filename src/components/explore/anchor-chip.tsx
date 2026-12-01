@@ -3,9 +3,9 @@
 import { Sparkles, X } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useState } from "react";
-import type { UnifiedSearchResult } from "@/app/api/search/route";
 import { usePosters } from "@/components/providers/poster-provider";
 import { cn } from "@/lib/utils";
+import type { UnifiedSearchResult } from "@/types/search";
 
 interface AnchorChipProps {
   item: UnifiedSearchResult;

@@ -31,4 +31,3 @@ export interface Entry {
 }
 
 export type LibraryEntry = Omit<Entry, "user" | "reviewNote">;
-export type FriendEntry = Omit<Entry, "user">;

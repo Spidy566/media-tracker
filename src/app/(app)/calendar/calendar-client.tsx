@@ -1,23 +1,43 @@
 "use client";
 
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, RotateCcw } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import type { MediaStatus } from "@/db/schema";
 import { useEntryMutations } from "@/hooks/use-entry-mutations";
 import { buildMonthGrid, formatMonthTitle, getAdjacentMonths, toYMD } from "@/lib/calendar-dates";
 import { getStatusVerb } from "@/lib/media-formatters";
 import type { CalendarApiResponse, CalendarItem } from "@/types/calendar";
-import { AgendaListView } from "./components/agenda-list-view";
-import { CalendarHighlights } from "./components/calendar-highlights";
-import { CalendarToolbar } from "./components/calendar-toolbar";
-import { MonthGridView } from "./components/month-grid-view";
-import { DayPanel } from "./day-panel";
+import { AgendaListView } from "./_components/agenda-list-view";
+import { CalendarHighlights } from "./_components/calendar-highlights";
+import { CalendarToolbar } from "./_components/calendar-toolbar";
+import { DayPanel } from "./_components/day-panel";
+import { MonthGridView } from "./_components/month-grid-view";
 
 interface CalendarClientProps {
   myStatus: Record<string, MediaStatus>;
+}
+
+type MediaTypeFilter = "all" | "movie" | "tv" | "game";
+
+function parseCalendarMonth(raw: string | null, defaultMonth: string, maxAllowedYear: number) {
+  if (!raw || !/^\d{4}-\d{2}$/.test(raw)) {
+    return defaultMonth;
+  }
+  const [yStr, mStr] = raw.split("-");
+  const y = Number.parseInt(yStr, 10);
+  const m = Number.parseInt(mStr, 10);
+  if (m < 1 || m > 12 || y < 1990 || y > maxAllowedYear) {
+    return defaultMonth;
+  }
+  return raw;
+}
+
+function parseMediaType(raw: string | null): MediaTypeFilter {
+  if (raw === "movie" || raw === "tv" || raw === "game") return raw;
+  return "all";
 }
 
 export function CalendarClient({ myStatus: initialMyStatus }: CalendarClientProps) {
@@ -25,114 +45,80 @@ export function CalendarClient({ myStatus: initialMyStatus }: CalendarClientProp
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
 
-  const todayYmd = useMemo(() => toYMD(new Date()), []);
-  const defaultMonth = useMemo(() => todayYmd.slice(0, 7), [todayYmd]);
-  const currentYearNumber = useMemo(() => new Date().getFullYear(), []);
-  const maxAllowedYear = currentYearNumber + 3;
+  const today = new Date();
+  const todayYmd = toYMD(today);
+  const defaultMonth = todayYmd.slice(0, 7);
+  const maxAllowedYear = today.getFullYear() + 3;
 
-  const rawMonth = searchParams.get("month");
-  const month = useMemo(() => {
-    if (!rawMonth || !/^\d{4}-\d{2}$/.test(rawMonth)) {
-      return defaultMonth;
-    }
-    const [yStr, mStr] = rawMonth.split("-");
-    const y = Number.parseInt(yStr, 10);
-    const m = Number.parseInt(mStr, 10);
-    if (m < 1 || m > 12 || y < 1990 || y > maxAllowedYear) {
-      return defaultMonth;
-    }
-    return rawMonth;
-  }, [rawMonth, defaultMonth, maxAllowedYear]);
-
-  const rawType = searchParams.get("type");
-  const type = (rawType === "movie" || rawType === "tv" || rawType === "game" ? rawType : "all") as
-    | "all"
-    | "movie"
-    | "tv"
-    | "game";
-
-  const rawLang = searchParams.get("lang");
-  const lang = rawLang || "all";
-
-  const topParam = searchParams.get("top");
-  const isTopOnly = topParam !== "0";
+  const month = parseCalendarMonth(searchParams.get("month"), defaultMonth, maxAllowedYear);
+  const type = parseMediaType(searchParams.get("type"));
+  const lang = searchParams.get("lang") || "all";
+  const isTopOnly = searchParams.get("top") !== "0";
   const depth = isTopOnly ? "top" : "all";
-
-  const viewParam = searchParams.get("view");
-  const view = viewParam === "list" ? "list" : "grid";
-
-  const mineParam = searchParams.get("mine");
-  const isMyListOnly = mineParam === "1";
+  const view = searchParams.get("view") === "list" ? "list" : "grid";
+  const isMyListOnly = searchParams.get("mine") === "1";
 
   const [selectedDayYmd, setSelectedDayYmd] = useState<string | null>(null);
-  const [myStatus, setMyStatus] = useState<Record<string, MediaStatus>>(initialMyStatus);
+  const [prevInitialStatus, setPrevInitialStatus] = useState(initialMyStatus);
+  const [myStatus, setMyStatus] = useState(initialMyStatus);
+  if (prevInitialStatus !== initialMyStatus) {
+    setPrevInitialStatus(initialMyStatus);
+    setMyStatus(initialMyStatus);
+  }
 
-  const agendaContainerRef = useRef<HTMLDivElement | null>(null);
+  const updateUrl = (updates: {
+    month?: string;
+    type?: string;
+    lang?: string;
+    top?: number;
+    view?: string;
+    mine?: number;
+  }) => {
+    const nextMonth = updates.month !== undefined ? updates.month : month;
+    const nextType = updates.type !== undefined ? updates.type : type;
+    const nextLang = updates.lang !== undefined ? updates.lang : lang;
+    const nextTop = updates.top !== undefined ? updates.top : isTopOnly ? 1 : 0;
+    const nextView = updates.view !== undefined ? updates.view : view;
+    const nextMine = updates.mine !== undefined ? updates.mine : isMyListOnly ? 1 : 0;
 
-  const updateUrl = useCallback(
-    (updates: {
-      month?: string;
-      type?: string;
-      lang?: string;
-      top?: number;
-      view?: string;
-      mine?: number;
-    }) => {
-      const nextMonth = updates.month !== undefined ? updates.month : month;
-      const nextType = updates.type !== undefined ? updates.type : type;
-      const nextLang = updates.lang !== undefined ? updates.lang : lang;
-      const nextTop = updates.top !== undefined ? updates.top : isTopOnly ? 1 : 0;
-      const nextView = updates.view !== undefined ? updates.view : view;
-      const nextMine = updates.mine !== undefined ? updates.mine : isMyListOnly ? 1 : 0;
+    const sp = new URLSearchParams();
+    if (nextMonth !== defaultMonth) sp.set("month", nextMonth);
+    if (nextType !== "all") sp.set("type", nextType);
+    if (nextLang !== "all") sp.set("lang", nextLang);
+    if (nextTop === 0) sp.set("top", "0");
+    if (nextView === "list") sp.set("view", "list");
+    if (nextMine === 1) sp.set("mine", "1");
 
-      const sp = new URLSearchParams();
-      if (nextMonth !== defaultMonth) sp.set("month", nextMonth);
-      if (nextType !== "all") sp.set("type", nextType);
-      if (nextLang !== "all") sp.set("lang", nextLang);
-      if (nextTop === 0) sp.set("top", "0");
-      if (nextView === "list") sp.set("view", "list");
-      if (nextMine === 1) sp.set("mine", "1");
+    const queryStr = sp.toString();
+    router.replace(queryStr ? `/calendar?${queryStr}` : "/calendar", { scroll: false });
+  };
 
-      const queryStr = sp.toString();
-      const path = queryStr ? `/calendar?${queryStr}` : "/calendar";
-      router.replace(path, { scroll: false });
-    },
-    [month, type, lang, isTopOnly, view, isMyListOnly, defaultMonth, router],
-  );
+  const fetchCalendarMonth = async (targetMonth: string): Promise<CalendarApiResponse> => {
+    const res = await fetch(
+      `/api/calendar?month=${targetMonth}&type=${type}&lang=${encodeURIComponent(lang)}&depth=${depth}`,
+    );
+    if (!res.ok) {
+      throw new Error("Failed to load releases");
+    }
+    return res.json();
+  };
 
   const { data, isLoading, isError, refetch } = useQuery<CalendarApiResponse>({
     queryKey: ["calendar-releases", month, type, lang, depth],
-    queryFn: async () => {
-      const res = await fetch(
-        `/api/calendar?month=${month}&type=${type}&lang=${encodeURIComponent(lang)}&depth=${depth}`,
-      );
-      if (!res.ok) {
-        throw new Error("Failed to load releases");
-      }
-      return res.json();
-    },
+    queryFn: () => fetchCalendarMonth(month),
     placeholderData: keepPreviousData,
     staleTime: 1000 * 60 * 30,
   });
 
-  const { prev: prevMonth, next: nextMonth } = useMemo(() => getAdjacentMonths(month), [month]);
+  const { prev: prevMonth, next: nextMonth } = getAdjacentMonths(month);
 
-  const prefetchMonth = useCallback(
-    (targetMonth: string) => {
-      queryClient.prefetchQuery({
-        queryKey: ["calendar-releases", targetMonth, type, lang, depth],
-        queryFn: async () => {
-          const res = await fetch(
-            `/api/calendar?month=${targetMonth}&type=${type}&lang=${encodeURIComponent(lang)}&depth=${depth}`,
-          );
-          if (!res.ok) throw new Error("Prefetch failed");
-          return res.json();
-        },
-        staleTime: 1000 * 60 * 30,
-      });
-    },
-    [queryClient, type, lang, depth],
-  );
+  const prefetchMonth = (targetMonth: string) => {
+    queryClient.prefetchQuery({
+      queryKey: ["calendar-releases", targetMonth, type, lang, depth],
+      queryFn: () => fetchCalendarMonth(targetMonth),
+      staleTime: 1000 * 60 * 30,
+    });
+  };
 
   const { logEntry, isLogging: isMutatingStatus } = useEntryMutations<CalendarItem>({
     onLogSuccess: (_, variables) => {
@@ -147,6 +133,8 @@ export function CalendarClient({ myStatus: initialMyStatus }: CalendarClientProp
       });
     },
   });
+
+  const activeSelectedYmd = selectedDayYmd?.startsWith(month) ? selectedDayYmd : null;
 
   const setQuickStatus = ({
     media,
@@ -164,53 +152,48 @@ export function CalendarClient({ myStatus: initialMyStatus }: CalendarClientProp
         posterUrl: media.posterUrl,
         creator: null,
         summary: media.summary || null,
-        genres: [],
+        genres: media.genres,
       },
       status,
       meta: media,
     });
   };
 
-  const monthTitle = useMemo(() => formatMonthTitle(month), [month]);
-  const monthGridCells = useMemo(() => buildMonthGrid(month), [month]);
+  const monthTitle = formatMonthTitle(month);
+  const monthGridCells = buildMonthGrid(month);
 
-  const filteredReleases = useMemo(() => {
-    if (!data?.releases) return [];
-    if (!isMyListOnly) return data.releases;
-    return data.releases.filter((item) => Boolean(myStatus[item.externalId]));
-  }, [data?.releases, isMyListOnly, myStatus]);
+  const filteredReleases = !data?.releases
+    ? []
+    : isMyListOnly
+      ? data.releases.filter((item) => Boolean(myStatus[item.externalId]))
+      : data.releases;
 
-  const dayGroups = useMemo(() => {
-    const map: Record<string, CalendarItem[]> = {};
-    for (const item of filteredReleases) {
-      if (!item.releaseDate) continue;
-      if (!map[item.releaseDate]) {
-        map[item.releaseDate] = [];
-      }
-      map[item.releaseDate].push(item);
+  const dayGroups: Record<string, CalendarItem[]> = {};
+  for (const item of filteredReleases) {
+    if (!item.releaseDate) continue;
+    if (!dayGroups[item.releaseDate]) {
+      dayGroups[item.releaseDate] = [];
     }
-    return map;
-  }, [filteredReleases]);
+    dayGroups[item.releaseDate].push(item);
+  }
 
-  const sortedAgendaDays = useMemo(() => {
-    const keys = Object.keys(dayGroups).sort();
-    return keys.map((day) => ({
+  const sortedAgendaDays = Object.keys(dayGroups)
+    .sort()
+    .map((day) => ({
       day,
       items: dayGroups[day],
     }));
-  }, [dayGroups]);
 
-  const highlights = useMemo(() => {
-    if (!filteredReleases || filteredReleases.length === 0) return [];
-    return [...filteredReleases]
-      .filter((r) => Boolean(r.posterUrl))
-      .sort((a, b) => b.popularity - a.popularity)
-      .slice(0, 8);
-  }, [filteredReleases]);
+  const highlights =
+    filteredReleases.length > 0
+      ? filteredReleases
+          .filter((r) => Boolean(r.posterUrl))
+          .sort((a, b) => b.popularity - a.popularity)
+          .slice(0, 8)
+      : [];
 
   return (
-    <div className="w-full min-h-screen bg-background text-foreground flex flex-col pb-24">
-      {/* 1. STICKY CONTROLS TOOLBAR */}
+    <div className="w-full flex-1 bg-background text-foreground flex flex-col pb-12">
       <CalendarToolbar
         month={month}
         monthTitle={monthTitle}
@@ -226,12 +209,11 @@ export function CalendarClient({ myStatus: initialMyStatus }: CalendarClientProp
         onPrefetchMonth={prefetchMonth}
       />
 
-      {/* 2. MAIN CONTENT BODY */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 space-y-8 w-full">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 space-y-8 w-full">
         {data?.partial && (
           <div className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-muted/40 border border-border text-xs text-muted-foreground">
             <div className="flex items-center gap-2">
-              <AlertCircle className="size-4 text-status-doing shrink-0" />
+              <AlertCircle className="size-4 text-status-doing shrink-0" aria-hidden="true" />
               <span>
                 Some sources didn&apos;t load:{" "}
                 <span className="font-semibold text-foreground font-mono">
@@ -250,60 +232,92 @@ export function CalendarClient({ myStatus: initialMyStatus }: CalendarClientProp
           </div>
         )}
 
-        {(type === "all" || type === "tv") && (
+        {!isLoading && !isError && (type === "all" || type === "tv") && (
           <p className="text-[11px] text-muted-foreground">
             * TV calendar lists new series premieres, not new seasons of existing shows.
           </p>
         )}
 
-        {/* Highlights Row */}
-        {!isLoading && !isError && highlights.length >= 4 && (
-          <CalendarHighlights
-            highlights={highlights}
-            myStatus={myStatus}
-            todayYmd={todayYmd}
-            isMutatingStatus={isMutatingStatus}
-            onSelectDay={(ymd) => setSelectedDayYmd(ymd)}
-            onQuickStatus={(media, status) => setQuickStatus({ media, status })}
-          />
-        )}
+        {isLoading ? (
+          <div className="space-y-6">
+            <div className="h-48 rounded-2xl bg-card/60 border border-border animate-pulse" />
+            <div className="hidden md:grid grid-cols-7 gap-2">
+              {Array.from({ length: 14 }, (_, i) => `skel-grid-${i}`).map((key) => (
+                <div
+                  key={key}
+                  className="h-28 rounded-xl bg-card/40 border border-border animate-pulse"
+                />
+              ))}
+            </div>
+            <div className="md:hidden space-y-2.5">
+              {Array.from({ length: 4 }, (_, i) => `skel-list-${i}`).map((key) => (
+                <div
+                  key={key}
+                  className="h-20 rounded-2xl bg-card/40 border border-border animate-pulse"
+                />
+              ))}
+            </div>
+          </div>
+        ) : isError ? (
+          <div className="py-16 px-6 rounded-3xl bg-card border border-border text-center flex flex-col items-center gap-3">
+            <AlertCircle className="size-7 text-destructive" aria-hidden="true" />
+            <p className="text-sm font-semibold text-foreground">Failed to load releases</p>
+            <p className="text-xs text-muted-foreground max-w-sm">
+              Could not fetch the release schedule for {monthTitle}.
+            </p>
+            <button
+              type="button"
+              onClick={() => refetch()}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-foreground text-background text-xs font-semibold hover:opacity-90 transition cursor-pointer"
+            >
+              <RotateCcw className="size-3.5" aria-hidden="true" />
+              <span>Try again</span>
+            </button>
+          </div>
+        ) : (
+          <>
+            <CalendarHighlights
+              highlights={highlights}
+              myStatus={myStatus}
+              todayYmd={todayYmd}
+              isMutatingStatus={isMutatingStatus}
+              onSelectDay={(ymd) => setSelectedDayYmd(ymd)}
+              onQuickStatus={(media, status) => setQuickStatus({ media, status })}
+            />
 
-        {/* Month Grid View */}
-        {!isLoading && !isError && filteredReleases.length > 0 && view === "grid" && (
-          <MonthGridView
-            monthGridCells={monthGridCells}
-            dayGroups={dayGroups}
-            monthTitle={monthTitle}
-            todayYmd={todayYmd}
-            myStatus={myStatus}
-            onSelectDay={(ymd) => setSelectedDayYmd(ymd)}
-          />
-        )}
+            {filteredReleases.length > 0 && view === "grid" && (
+              <MonthGridView
+                monthGridCells={monthGridCells}
+                dayGroups={dayGroups}
+                monthTitle={monthTitle}
+                todayYmd={todayYmd}
+                myStatus={myStatus}
+                onSelectDay={(ymd) => setSelectedDayYmd(ymd)}
+              />
+            )}
 
-        {/* Agenda List View */}
-        {!isLoading && !isError && (
-          <AgendaListView
-            sortedAgendaDays={sortedAgendaDays}
-            todayYmd={todayYmd}
-            view={view}
-            myStatus={myStatus}
-            isMutatingStatus={isMutatingStatus}
-            onQuickStatus={(media, status) => setQuickStatus({ media, status })}
-            agendaContainerRef={agendaContainerRef}
-          />
+            <AgendaListView
+              sortedAgendaDays={sortedAgendaDays}
+              todayYmd={todayYmd}
+              view={view}
+              myStatus={myStatus}
+              isMutatingStatus={isMutatingStatus}
+              onQuickStatus={(media, status) => setQuickStatus({ media, status })}
+            />
+          </>
         )}
-      </main>
+      </div>
 
-      {/* Slide-over Day Panel */}
       <DayPanel
-        isOpen={Boolean(selectedDayYmd)}
+        isOpen={Boolean(activeSelectedYmd)}
         onClose={() => setSelectedDayYmd(null)}
-        selectedYmd={selectedDayYmd}
+        selectedYmd={activeSelectedYmd}
         onSelectYmd={(ymd) => setSelectedDayYmd(ymd)}
         monthYm={month}
         items={data?.releases || []}
         todayYmd={todayYmd}
         myStatus={myStatus}
+        isMutatingStatus={isMutatingStatus}
         onStatusChange={(item, status) => setQuickStatus({ media: item, status })}
       />
     </div>

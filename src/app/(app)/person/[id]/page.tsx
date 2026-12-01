@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import Image from "next/image";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
-import { BackButton } from "@/app/(app)/media/[type]/[id]/back-button";
+import { BackButton } from "@/app/(app)/media/[type]/[id]/_components/back-button";
 import { MediaCard } from "@/components/media-card";
 import { ScrollRow } from "@/components/scroll-row";
 import { type MediaStatus, mediaItems, userMediaEntries } from "@/db/schema";
@@ -14,8 +14,8 @@ import { normalizePosterUrl } from "@/lib/image-url";
 import { getPersonDetails } from "@/lib/person-details";
 import { HIDE_POSTERS_COOKIE } from "@/lib/poster-cookie";
 import { getMediaHref } from "@/lib/utils";
-import { BiographyToggle } from "./biography-toggle";
-import { Filmography } from "./filmography";
+import { BiographyToggle } from "./_components/biography-toggle";
+import { Filmography } from "./_components/filmography";
 
 // --- Helpers ---
 
@@ -214,23 +214,23 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
         {/* Logged titles summary */}
         {loggedCount > 0 && (
           <p className="text-xs text-muted-foreground">
-            You&apos;ve logged <span className="font-semibold text-foreground">{loggedCount}</span>{" "}
+            You&apos;ve logged{" "}
+            <span className="font-mono font-semibold text-foreground tabular-nums">
+              {loggedCount}
+            </span>{" "}
             of their titles
           </p>
         )}
 
         {/* Filmography */}
         {totalCredits > 0 ? (
-          <div className="space-y-3">
-            <h2 className="text-xs font-semibold text-foreground">Filmography</h2>
-            <Filmography
-              castCredits={person.castCredits}
-              crewGroups={person.crewGroups}
-              hiddenCount={person.hiddenCount}
-              statusMap={statusMap}
-              knownForDepartment={person.knownForDepartment}
-            />
-          </div>
+          <Filmography
+            castCredits={person.castCredits}
+            crewGroups={person.crewGroups}
+            hiddenCount={person.hiddenCount}
+            statusMap={statusMap}
+            knownForDepartment={person.knownForDepartment}
+          />
         ) : (
           <div className="text-center py-16 space-y-2">
             <p className="text-sm text-muted-foreground">No credits found for this person.</p>
