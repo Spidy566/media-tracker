@@ -34,7 +34,7 @@ export function DashboardHeader({ displayName, libraryCounts }: DashboardHeaderP
           onClick={openSearch}
           className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-card hover:bg-muted border border-border text-foreground text-xs font-semibold transition cursor-pointer shadow-2xs hover:border-border/80 self-start sm:self-auto shrink-0"
         >
-          <Plus className="size-3.5 text-brand stroke-[2.5]" />
+          <Plus className="size-3.5 text-brand stroke-[2.5]" aria-hidden="true" />
           <span>Log Media</span>
           <kbd className="hidden sm:inline-block ml-1 px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground bg-muted/60 border border-border rounded-md">
             ⌘K

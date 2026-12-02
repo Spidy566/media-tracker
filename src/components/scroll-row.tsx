@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
 interface ScrollRowProps {
@@ -24,19 +24,17 @@ export function ScrollRow({
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
 
-  const checkScroll = useCallback(() => {
-    const el = rowRef.current;
-    if (!el) return;
-    const { scrollLeft, scrollWidth, clientWidth } = el;
-    const overflow = scrollWidth > clientWidth + 2;
-    setHasOverflow(overflow);
-    setCanScrollLeft(scrollLeft > 2);
-    setCanScrollRight(scrollLeft < scrollWidth - clientWidth - 2);
-  }, []);
-
   useEffect(() => {
     const el = rowRef.current;
     if (!el) return;
+
+    const checkScroll = () => {
+      const { scrollLeft, scrollWidth, clientWidth } = el;
+      const overflow = scrollWidth > clientWidth + 2;
+      setHasOverflow(overflow);
+      setCanScrollLeft(scrollLeft > 2);
+      setCanScrollRight(scrollLeft < scrollWidth - clientWidth - 2);
+    };
 
     checkScroll();
 
@@ -48,7 +46,7 @@ export function ScrollRow({
       el.removeEventListener("scroll", checkScroll);
       ro.disconnect();
     };
-  }, [checkScroll]);
+  }, []);
 
   const scroll = (direction: "left" | "right") => {
     const el = rowRef.current;
@@ -85,18 +83,18 @@ export function ScrollRow({
                 onClick={() => scroll("left")}
                 disabled={!canScrollLeft}
                 aria-label="Scroll left"
-                className="size-9 rounded-full border border-white/10 bg-card hover:bg-neutral-800 text-foreground flex items-center justify-center transition focus:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer disabled:opacity-30 disabled:pointer-events-none disabled:cursor-not-allowed shadow-sm"
+                className="size-9 rounded-full border border-border bg-card hover:bg-muted text-foreground flex items-center justify-center transition focus:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer disabled:opacity-30 disabled:pointer-events-none disabled:cursor-not-allowed shadow-sm"
               >
-                <ChevronLeft className="size-4" />
+                <ChevronLeft className="size-4" aria-hidden="true" />
               </button>
               <button
                 type="button"
                 onClick={() => scroll("right")}
                 disabled={!canScrollRight}
                 aria-label="Scroll right"
-                className="size-9 rounded-full border border-white/10 bg-card hover:bg-neutral-800 text-foreground flex items-center justify-center transition focus:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer disabled:opacity-30 disabled:pointer-events-none disabled:cursor-not-allowed shadow-sm"
+                className="size-9 rounded-full border border-border bg-card hover:bg-muted text-foreground flex items-center justify-center transition focus:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer disabled:opacity-30 disabled:pointer-events-none disabled:cursor-not-allowed shadow-sm"
               >
-                <ChevronRight className="size-4" />
+                <ChevronRight className="size-4" aria-hidden="true" />
               </button>
             </div>
           )}
@@ -111,9 +109,9 @@ export function ScrollRow({
             type="button"
             onClick={() => scroll("left")}
             aria-label="Scroll left"
-            className="[@media(hover:none)]:hidden opacity-0 group-hover/row:opacity-100 transition-opacity absolute left-2 top-1/2 -translate-y-1/2 z-30 size-11 rounded-full bg-black/80 hover:bg-black text-white border border-white/20 backdrop-blur-md flex items-center justify-center cursor-pointer shadow-xl focus:opacity-100"
+            className="[@media(hover:none)]:hidden opacity-0 group-hover/row:opacity-100 transition-opacity absolute left-2 top-1/2 -translate-y-1/2 z-30 size-11 rounded-full bg-popover/90 hover:bg-popover text-foreground border border-border backdrop-blur-md flex items-center justify-center cursor-pointer shadow-xl focus:opacity-100"
           >
-            <ChevronLeft className="size-5" />
+            <ChevronLeft className="size-5" aria-hidden="true" />
           </button>
         )}
 
@@ -150,9 +148,9 @@ export function ScrollRow({
             type="button"
             onClick={() => scroll("right")}
             aria-label="Scroll right"
-            className="[@media(hover:none)]:hidden opacity-0 group-hover/row:opacity-100 transition-opacity absolute right-2 top-1/2 -translate-y-1/2 z-30 size-11 rounded-full bg-black/80 hover:bg-black text-white border border-white/20 backdrop-blur-md flex items-center justify-center cursor-pointer shadow-xl focus:opacity-100"
+            className="[@media(hover:none)]:hidden opacity-0 group-hover/row:opacity-100 transition-opacity absolute right-2 top-1/2 -translate-y-1/2 z-30 size-11 rounded-full bg-popover/90 hover:bg-popover text-foreground border border-border backdrop-blur-md flex items-center justify-center cursor-pointer shadow-xl focus:opacity-100"
           >
-            <ChevronRight className="size-5" />
+            <ChevronRight className="size-5" aria-hidden="true" />
           </button>
         )}
       </div>

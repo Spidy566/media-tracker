@@ -19,12 +19,15 @@ export function QueueSection({ queueItems, onQuickStatus, onOpenRoulette }: Queu
       <section aria-label="Up Next in Queue">
         <div className="flex items-center justify-between pb-3">
           <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground flex items-center gap-2.5 font-sans">
-            <Bookmark className="size-4.5 text-status-queue fill-status-queue/20" />
+            <Bookmark
+              className="size-4.5 text-status-queue fill-status-queue/20"
+              aria-hidden="true"
+            />
             <span>Up Next in Queue</span>
           </h2>
         </div>
         <div className="p-8 rounded-2xl bg-card border border-dashed border-border flex flex-col items-center justify-center text-center gap-2">
-          <Bookmark className="size-6 text-muted-foreground/60" />
+          <Bookmark className="size-6 text-muted-foreground/60" aria-hidden="true" />
           <p className="text-sm font-semibold text-foreground">Your Queue is empty</p>
           <p className="text-xs text-muted-foreground max-w-sm">
             Explore trending titles below or use{" "}
@@ -43,7 +46,10 @@ export function QueueSection({ queueItems, onQuickStatus, onOpenRoulette }: Queu
       <ScrollRow
         title={
           <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground flex items-center gap-2.5 font-sans">
-            <Bookmark className="size-4.5 text-status-queue fill-status-queue/20" />
+            <Bookmark
+              className="size-4.5 text-status-queue fill-status-queue/20"
+              aria-hidden="true"
+            />
             <span>Up Next in Queue</span>
             <span className="text-sm font-normal text-muted-foreground font-mono tabular-nums">
               ({queueItems.length})
@@ -57,7 +63,7 @@ export function QueueSection({ queueItems, onQuickStatus, onOpenRoulette }: Queu
               onClick={onOpenRoulette}
               className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-card hover:bg-muted border border-border text-foreground text-xs font-semibold transition cursor-pointer shadow-2xs hover:border-border/80"
             >
-              <Dices className="size-3.5 text-brand" />
+              <Dices className="size-3.5 text-brand" aria-hidden="true" />
               <span>Roll Queue</span>
             </button>
             <Link
@@ -65,7 +71,9 @@ export function QueueSection({ queueItems, onQuickStatus, onOpenRoulette }: Queu
               className="text-[13px] font-medium text-muted-foreground hover:text-foreground transition flex items-center gap-1"
             >
               <span>View all</span>
-              <span className="text-muted-foreground">&rarr;</span>
+              <span className="text-muted-foreground" aria-hidden="true">
+                &rarr;
+              </span>
             </Link>
           </div>
         }

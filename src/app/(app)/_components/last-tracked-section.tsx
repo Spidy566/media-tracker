@@ -24,7 +24,7 @@ export function LastTrackedSection({ recentEntries }: LastTrackedSectionProps) {
     <section aria-label="Recent Activity" className="space-y-4">
       <div className="flex items-center justify-between">
         <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground flex items-center gap-2.5 font-sans">
-          <Clock className="size-4.5 text-muted-foreground" />
+          <Clock className="size-4.5 text-muted-foreground" aria-hidden="true" />
           <span>Last Tracked</span>
         </h2>
         <Link
@@ -32,7 +32,9 @@ export function LastTrackedSection({ recentEntries }: LastTrackedSectionProps) {
           className="text-[13px] font-medium text-muted-foreground hover:text-foreground transition flex items-center gap-1"
         >
           <span>Open library</span>
-          <span className="text-muted-foreground">&rarr;</span>
+          <span className="text-muted-foreground" aria-hidden="true">
+            &rarr;
+          </span>
         </Link>
       </div>
 
@@ -41,7 +43,7 @@ export function LastTrackedSection({ recentEntries }: LastTrackedSectionProps) {
           <Link
             key={entry.id}
             href={getMediaHref(entry.media)}
-            className="group p-3 rounded-2xl bg-card border border-border hover:border-border/80 transition-all flex items-start gap-3 cursor-pointer shadow-2xs hover:shadow-xs select-none block"
+            className="group p-3 rounded-2xl bg-card border border-border hover:border-border/80 transition-all flex items-start gap-3 cursor-pointer shadow-2xs hover:shadow-xs select-none"
           >
             {/* Poster Thumbnail */}
             <div className="relative w-12 sm:w-14 aspect-2/3 rounded-xl overflow-hidden bg-muted border border-border shrink-0">
@@ -57,9 +59,9 @@ export function LastTrackedSection({ recentEntries }: LastTrackedSectionProps) {
             {/* Info */}
             <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5 self-stretch">
               <div>
-                <h4 className="text-xs sm:text-sm font-semibold text-foreground truncate group-hover:text-brand transition-colors font-sans">
+                <h3 className="text-xs sm:text-sm font-semibold text-foreground truncate group-hover:text-brand transition-colors font-sans">
                   {entry.media.title}
-                </h4>
+                </h3>
                 <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground mt-0.5">
                   <span className="flex items-center gap-1">
                     <MediaTypeIcon type={entry.media.mediaType} className="size-3" />
@@ -88,7 +90,7 @@ export function LastTrackedSection({ recentEntries }: LastTrackedSectionProps) {
                 <div className="flex items-center gap-2">
                   {entry.rating && (
                     <span className="text-[10px] font-bold text-rating flex items-center gap-0.5 font-mono tabular-nums">
-                      <Star className="size-3 fill-rating" />
+                      <Star className="size-3 fill-rating" aria-hidden="true" />
                       <span>{entry.rating}</span>
                     </span>
                   )}

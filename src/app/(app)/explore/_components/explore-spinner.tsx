@@ -1,5 +1,7 @@
 "use client";
 
+import { cn } from "@/lib/utils";
+
 interface ExploreSpinnerProps {
   className?: string;
   size?: number;
@@ -18,7 +20,7 @@ const DOT_KEYS = [
   "dot-9",
 ];
 
-export function ExploreSpinner({ className = "", size = 44 }: ExploreSpinnerProps) {
+export function ExploreSpinner({ className, size = 44 }: ExploreSpinnerProps) {
   const dotCount = DOT_KEYS.length;
   const radius = (size - 6) / 2;
   const center = size / 2;
@@ -27,7 +29,7 @@ export function ExploreSpinner({ className = "", size = 44 }: ExploreSpinnerProp
     <div
       role="status"
       aria-label="Loading"
-      className={`inline-flex items-center justify-center ${className}`}
+      className={cn("inline-flex items-center justify-center", className)}
       style={{ width: size, height: size }}
     >
       <svg
@@ -59,6 +61,3 @@ export function ExploreSpinner({ className = "", size = 44 }: ExploreSpinnerProp
     </div>
   );
 }
-
-// Backward-compatible alias
-export const CosmosSpinner = ExploreSpinner;

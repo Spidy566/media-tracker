@@ -15,6 +15,12 @@ interface TrendingSectionProps {
   onQuickStatus: (media: UnifiedSearchResult, status: MediaStatus) => void;
 }
 
+const TRENDING_TABS = [
+  { id: "movies", label: "Movies", exploreType: "movie", icon: Film },
+  { id: "tv", label: "TV", exploreType: "tv", icon: Tv },
+  { id: "games", label: "Games", exploreType: "game", icon: Gamepad2 },
+] as const;
+
 export function TrendingSection({
   trendingMovies,
   trendingTv,
@@ -30,65 +36,50 @@ export function TrendingSection({
         ? trendingTv
         : trendingGames;
 
+  const exploreType = TRENDING_TABS.find((t) => t.id === activeTrendingTab)?.exploreType ?? "movie";
+
   return (
     <section aria-label="Trending This Week" className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-1">
         <div className="flex items-center gap-3">
           <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground flex items-center gap-2.5 font-sans">
-            <Compass className="size-4.5 text-brand" />
+            <Compass className="size-4.5 text-brand" aria-hidden="true" />
             <span>Trending This Week</span>
           </h2>
 
           {/* Sub-tabs */}
           <div className="flex items-center gap-1 bg-muted/50 p-1 rounded-xl border border-border">
-            <button
-              type="button"
-              onClick={() => setActiveTrendingTab("movies")}
-              className={cn(
-                "px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer flex items-center gap-1.5",
-                activeTrendingTab === "movies"
-                  ? "bg-card text-foreground shadow-xs border border-border/80"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              <Film className="size-3" />
-              <span>Movies</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTrendingTab("tv")}
-              className={cn(
-                "px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer flex items-center gap-1.5",
-                activeTrendingTab === "tv"
-                  ? "bg-card text-foreground shadow-xs border border-border/80"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              <Tv className="size-3" />
-              <span>TV</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTrendingTab("games")}
-              className={cn(
-                "px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer flex items-center gap-1.5",
-                activeTrendingTab === "games"
-                  ? "bg-card text-foreground shadow-xs border border-border/80"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              <Gamepad2 className="size-3" />
-              <span>Games</span>
-            </button>
+            {TRENDING_TABS.map(({ id, label, icon: Icon }) => {
+              const isActive = activeTrendingTab === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={isActive}
+                  onClick={() => setActiveTrendingTab(id)}
+                  className={cn(
+                    "px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer flex items-center gap-1.5",
+                    isActive
+                      ? "bg-card text-foreground shadow-xs border border-border/80"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  <Icon className="size-3" aria-hidden="true" />
+                  <span>{label}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
         <Link
-          href={`/explore?type=${activeTrendingTab === "movies" ? "movie" : activeTrendingTab === "tv" ? "tv" : "game"}`}
+          href={`/explore?type=${exploreType}`}
           className="text-[13px] font-medium text-muted-foreground hover:text-foreground transition flex items-center gap-1 self-start sm:self-auto"
         >
           <span>Explore all</span>
-          <span className="text-muted-foreground">&rarr;</span>
+          <span className="text-muted-foreground" aria-hidden="true">
+            &rarr;
+          </span>
         </Link>
       </div>
 

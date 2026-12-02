@@ -131,14 +131,20 @@ export function SearchModal() {
       />
 
       {/* Floating Dialog */}
-      <div className="relative z-10 w-full max-w-xl flex flex-col animate-in fade-in-0 zoom-in-95 duration-150">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Search catalog"
+        className="relative z-10 w-full max-w-xl flex flex-col animate-in fade-in-0 zoom-in-95 duration-150"
+      >
         {/* Search Input Bar */}
         <div className="w-full h-12 px-4 rounded-full bg-card border border-border shadow-2xl flex items-center justify-between text-foreground">
           <div className="flex items-center gap-3 flex-1 min-w-0">
-            <Search className="size-4.5 text-brand shrink-0" strokeWidth={2} />
+            <Search className="size-4.5 text-brand shrink-0" strokeWidth={2} aria-hidden="true" />
             <input
               ref={inputRef}
               type="text"
+              aria-label="Search movies, TV series, and games"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search movies, TV series, games..."
@@ -153,12 +159,13 @@ export function SearchModal() {
                 aria-label="Clear query"
                 className="p-1 rounded-full text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
               >
-                <X className="size-4" />
+                <X className="size-4" aria-hidden="true" />
               </button>
             )}
             <button
               type="button"
               onClick={closeSearch}
+              aria-label="Close search"
               className="text-xs font-semibold px-2 py-0.5 rounded-md bg-muted text-muted-foreground hover:text-foreground cursor-pointer border border-border font-mono"
             >
               Esc
@@ -182,6 +189,7 @@ export function SearchModal() {
                       <button
                         key={id}
                         type="button"
+                        aria-pressed={isSelected}
                         onClick={() => setMediaFilter(id)}
                         className={cn(
                           "flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer border",
@@ -190,7 +198,7 @@ export function SearchModal() {
                             : "bg-muted/50 hover:bg-muted text-muted-foreground hover:text-foreground border-border",
                         )}
                       >
-                        <Icon className="size-3.5" />
+                        <Icon className="size-3.5" aria-hidden="true" />
                         <span>{label}</span>
                       </button>
                     );
@@ -233,6 +241,7 @@ export function SearchModal() {
                     <button
                       key={id}
                       type="button"
+                      aria-pressed={mediaFilter === id}
                       onClick={() => setMediaFilter(id)}
                       className={cn(
                         "px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer",
@@ -324,23 +333,28 @@ export function SearchModal() {
 
                         <div className="flex items-center gap-1 shrink-0">
                           {QUICK_STATUS_ACTIONS.map(
-                            ({ status, title, icon: Icon, activeClass }) => (
-                              <button
-                                key={status}
-                                type="button"
-                                title={title}
-                                disabled={isPending}
-                                onClick={() => logEntry({ media: item, status })}
-                                className={cn(
-                                  "p-2 rounded-xl transition cursor-pointer border select-none",
-                                  currentLoggedStatus === status
-                                    ? activeClass
-                                    : "bg-muted/50 text-muted-foreground hover:text-foreground hover:bg-muted border-border",
-                                )}
-                              >
-                                <Icon className="size-4 stroke-2" />
-                              </button>
-                            ),
+                            ({ status, title, icon: Icon, activeClass }) => {
+                              const isActive = currentLoggedStatus === status;
+                              return (
+                                <button
+                                  key={status}
+                                  type="button"
+                                  title={title}
+                                  aria-label={title}
+                                  aria-pressed={isActive}
+                                  disabled={isPending}
+                                  onClick={() => logEntry({ media: item, status })}
+                                  className={cn(
+                                    "p-2 rounded-xl transition cursor-pointer border select-none disabled:opacity-50",
+                                    isActive
+                                      ? activeClass
+                                      : "bg-muted/50 text-muted-foreground hover:text-foreground hover:bg-muted border-border",
+                                  )}
+                                >
+                                  <Icon className="size-4 stroke-2" aria-hidden="true" />
+                                </button>
+                              );
+                            },
                           )}
                         </div>
                       </div>

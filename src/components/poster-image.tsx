@@ -55,7 +55,7 @@ export function PosterImage({
       const Icon = getMediaTypeIcon(mediaType);
       return (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-card border border-border select-none text-muted-foreground">
-          <Icon className="size-4" />
+          <Icon className="size-4" aria-hidden="true" />
         </div>
       );
     }
@@ -65,7 +65,7 @@ export function PosterImage({
     return (
       <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-4 bg-linear-to-b from-muted via-card to-background border border-border select-none">
         <div className="flex items-center justify-between text-muted-foreground">
-          <Icon className="size-4 opacity-75" />
+          <Icon className="size-4 opacity-75" aria-hidden="true" />
           {releaseYear && <span className="text-[11px] font-mono opacity-60">{releaseYear}</span>}
         </div>
         <div className="my-auto py-2">

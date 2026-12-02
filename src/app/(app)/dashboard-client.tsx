@@ -1,16 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { DashboardHeader, type LibraryCounts } from "@/components/dashboard/dashboard-header";
-import { JumpBackInSection } from "@/components/dashboard/jump-back-in-section";
-import { LastTrackedSection } from "@/components/dashboard/last-tracked-section";
-import { QueueRouletteModal } from "@/components/dashboard/queue-roulette-modal";
-import { QueueSection } from "@/components/dashboard/queue-section";
-import { TrendingSection } from "@/components/dashboard/trending-section";
 import { useEntryMutations } from "@/hooks/use-entry-mutations";
 import type { HomeSection } from "@/lib/home-prefs";
 import type { LibraryEntry } from "@/types/entry";
 import type { UnifiedSearchResult } from "@/types/search";
+import { DashboardHeader, type LibraryCounts } from "./_components/dashboard-header";
+import { JumpBackInSection } from "./_components/jump-back-in-section";
+import { LastTrackedSection } from "./_components/last-tracked-section";
+import { QueueRouletteModal } from "./_components/queue-roulette-modal";
+import { QueueSection } from "./_components/queue-section";
+import { TrendingSection } from "./_components/trending-section";
 
 interface DashboardClientProps {
   displayName: string;

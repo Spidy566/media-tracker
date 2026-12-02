@@ -5,8 +5,6 @@ import { Film, Gamepad2, Layers, Tv } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { AnchorChip } from "@/components/explore/anchor-chip";
-import { ExploreSpinner } from "@/components/explore/explore-spinner";
 import { MediaCard, type MediaStatus } from "@/components/media-card";
 import { MediaGrid } from "@/components/media-grid";
 import { useEntryMutations } from "@/hooks/use-entry-mutations";
@@ -14,6 +12,8 @@ import { getGenresForType } from "@/lib/genres";
 import { getStatusVerb } from "@/lib/media-formatters";
 import { cn, getMediaHref } from "@/lib/utils";
 import type { UnifiedSearchResult } from "@/types/search";
+import { AnchorChip } from "./_components/anchor-chip";
+import { ExploreSpinner } from "./_components/explore-spinner";
 
 type MediaTypeFilter = "all" | "movie" | "tv" | "game";
 type SortOption = "popular" | "top_rated" | "upcoming";

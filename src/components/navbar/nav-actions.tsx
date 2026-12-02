@@ -65,6 +65,7 @@ export function NavActions({ user, isAdmin = false }: NavActionsProps) {
             <ChevronDown
               className="size-4 text-muted-foreground group-hover:text-foreground transition-transform duration-200 group-data-[state=open]:rotate-180"
               strokeWidth={1.75}
+              aria-hidden="true"
             />
           </button>
         </DropdownMenu.Trigger>
@@ -85,7 +86,11 @@ export function NavActions({ user, isAdmin = false }: NavActionsProps) {
                 href="/library"
                 className="flex items-center gap-2.5 px-3 py-2 text-xs sm:text-sm rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus:outline-none focus:bg-muted focus:text-foreground"
               >
-                <UserIcon className="size-4 text-muted-foreground" strokeWidth={1.75} />
+                <UserIcon
+                  className="size-4 text-muted-foreground"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
                 <span>Profile</span>
               </Link>
             </DropdownMenu.Item>
@@ -95,7 +100,11 @@ export function NavActions({ user, isAdmin = false }: NavActionsProps) {
                 href="/settings"
                 className="flex items-center gap-2.5 px-3 py-2 text-xs sm:text-sm rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus:outline-none focus:bg-muted focus:text-foreground"
               >
-                <Settings className="size-4 text-muted-foreground" strokeWidth={1.75} />
+                <Settings
+                  className="size-4 text-muted-foreground"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
                 <span>Settings</span>
               </Link>
             </DropdownMenu.Item>
@@ -106,7 +115,11 @@ export function NavActions({ user, isAdmin = false }: NavActionsProps) {
                   href="/admin"
                   className="flex items-center gap-2.5 px-3 py-2 text-xs sm:text-sm rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer outline-none focus:outline-none focus:bg-muted focus:text-foreground"
                 >
-                  <ShieldCheck className="size-4 text-muted-foreground" strokeWidth={1.75} />
+                  <ShieldCheck
+                    className="size-4 text-muted-foreground"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
                   <span>Admin Console</span>
                 </Link>
               </DropdownMenu.Item>
@@ -118,7 +131,7 @@ export function NavActions({ user, isAdmin = false }: NavActionsProps) {
               onSelect={handleLogout}
               className="flex items-center gap-2.5 px-3 py-2 text-xs sm:text-sm rounded-xl text-destructive hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer outline-none focus:outline-none focus:bg-destructive/10 focus:text-destructive"
             >
-              <LogOut className="size-4" strokeWidth={1.75} />
+              <LogOut className="size-4" strokeWidth={1.75} aria-hidden="true" />
               <span>Sign out</span>
             </DropdownMenu.Item>
           </DropdownMenu.Content>

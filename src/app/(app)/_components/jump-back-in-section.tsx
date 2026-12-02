@@ -24,12 +24,15 @@ export function JumpBackInSection({
       <section aria-label="Jump Back In">
         <div className="flex items-center justify-between pb-3">
           <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground flex items-center gap-2.5 font-sans">
-            <Play className="size-4.5 fill-status-doing text-status-doing stroke-0" />
+            <Play
+              className="size-4.5 fill-status-doing text-status-doing stroke-0"
+              aria-hidden="true"
+            />
             <span>Jump Back In</span>
           </h2>
         </div>
         <div className="p-8 rounded-2xl bg-card border border-dashed border-border flex flex-col items-center justify-center text-center gap-2">
-          <Play className="size-6 text-muted-foreground/60" />
+          <Play className="size-6 text-muted-foreground/60" aria-hidden="true" />
           <p className="text-sm font-semibold text-foreground">Nothing currently in progress</p>
           <p className="text-xs text-muted-foreground max-w-sm">
             Pick a title from your Queue or press{" "}
@@ -48,7 +51,10 @@ export function JumpBackInSection({
       <ScrollRow
         title={
           <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground flex items-center gap-2.5 font-sans">
-            <Play className="size-4.5 fill-status-doing text-status-doing stroke-0" />
+            <Play
+              className="size-4.5 fill-status-doing text-status-doing stroke-0"
+              aria-hidden="true"
+            />
             <span>Jump Back In</span>
             <span className="text-sm font-normal text-muted-foreground font-mono tabular-nums">
               ({activeItems.length})
@@ -61,7 +67,9 @@ export function JumpBackInSection({
             className="text-[13px] font-medium text-muted-foreground hover:text-foreground transition flex items-center gap-1"
           >
             <span>View all</span>
-            <span className="text-muted-foreground">&rarr;</span>
+            <span className="text-muted-foreground" aria-hidden="true">
+              &rarr;
+            </span>
           </Link>
         }
       >
@@ -127,9 +135,9 @@ export function JumpBackInSection({
                 disabled={isPending}
                 title="Mark as Completed"
                 aria-label={`Mark ${entry.media.title} as completed`}
-                className="z-30 p-2 rounded-xl bg-status-done text-background hover:bg-status-done/90 shadow-xs cursor-pointer transition active:scale-95 shrink-0 flex items-center justify-center font-bold"
+                className="z-30 p-2 rounded-xl bg-status-done text-background hover:bg-status-done/90 shadow-xs cursor-pointer transition active:scale-95 shrink-0 flex items-center justify-center font-bold disabled:opacity-50"
               >
-                <Check className="size-4 stroke-[2.75]" />
+                <Check className="size-4 stroke-[2.75]" aria-hidden="true" />
               </button>
             </div>
           </div>
