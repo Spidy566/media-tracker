@@ -28,7 +28,13 @@ export async function PATCH(request: NextRequest) {
   const currentUser = authResult;
 
   try {
-    const json = await request.json();
+    let json: unknown;
+    try {
+      json = await request.json();
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+    }
+
     const result = profileSchema.safeParse(json);
 
     if (!result.success) {
@@ -60,8 +66,37 @@ export async function PATCH(request: NextRequest) {
         isPublic: users.isPublic,
       });
 
+    if (!updatedUser) {
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
+
     return NextResponse.json({ user: updatedUser });
-  } catch {
+  } catch (error) {
+    console.error("Failed to update profile:", error);
     return NextResponse.json({ error: "Failed to update profile" }, { status: 500 });
+  }
+}
+
+export async function DELETE(request: NextRequest) {
+  const authResult = await requireUser(request);
+  if (authResult instanceof NextResponse) {
+    return authResult;
+  }
+  const currentUser = authResult;
+
+  try {
+    const [deleted] = await db
+      .delete(users)
+      .where(eq(users.id, currentUser.id))
+      .returning({ id: users.id });
+
+    if (!deleted) {
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
+
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error("Failed to delete account:", error);
+    return NextResponse.json({ error: "Failed to delete account" }, { status: 500 });
   }
 }

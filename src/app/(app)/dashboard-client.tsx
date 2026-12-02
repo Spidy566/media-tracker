@@ -12,8 +12,6 @@ import type { HomeSection } from "@/lib/home-prefs";
 import type { LibraryEntry } from "@/types/entry";
 import type { UnifiedSearchResult } from "@/types/search";
 
-export type { LibraryCounts };
-
 interface DashboardClientProps {
   displayName: string;
   libraryCounts: LibraryCounts;

@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, or } from "drizzle-orm";
 import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { mediaItems, userMediaEntries, users } from "@/db/schema";
@@ -19,9 +19,11 @@ const createEntrySchema = z.object({
     genres: z.array(z.string()).optional().default([]),
   }),
   status: z.enum(["want_to", "doing", "done", "dropped"]).default("want_to"),
-  rating: z.number().min(1).max(5).nullable().optional(),
+  rating: z.number().int().min(1).max(5).nullable().optional(),
   reviewNote: z.string().max(280).nullable().optional(),
 });
+
+const uuidSchema = z.string().uuid();
 
 // POST /api/entries — Track or update an item
 export async function POST(request: NextRequest) {
@@ -32,7 +34,13 @@ export async function POST(request: NextRequest) {
     }
     const user = authResult;
 
-    const body = await request.json();
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+    }
+
     const parsed = createEntrySchema.safeParse(body);
 
     if (!parsed.success) {
@@ -65,6 +73,7 @@ export async function POST(request: NextRequest) {
         .onConflictDoUpdate({
           target: mediaItems.externalId,
           set: {
+            title: media.title,
             posterUrl: normalizedPoster ?? undefined,
             backdropUrl: normalizedBackdrop ?? undefined,
             summary: media.summary ?? undefined,
@@ -87,8 +96,8 @@ export async function POST(request: NextRequest) {
           target: [userMediaEntries.userId, userMediaEntries.mediaItemId],
           set: {
             status,
-            rating: rating ?? null,
-            reviewNote: reviewNote ?? null,
+            ...(rating !== undefined ? { rating } : {}),
+            ...(reviewNote !== undefined ? { reviewNote } : {}),
             updatedAt: new Date(),
           },
         })
@@ -111,10 +120,17 @@ export async function GET(request: NextRequest) {
     if (authResult instanceof NextResponse) {
       return authResult;
     }
+    const currentUser = authResult;
 
     const { searchParams } = request.nextUrl;
     const userId = searchParams.get("userId");
     const username = searchParams.get("username");
+
+    if (userId && !uuidSchema.safeParse(userId).success) {
+      return NextResponse.json({ error: "Invalid userId" }, { status: 400 });
+    }
+
+    const privacyFilter = or(eq(users.isPublic, true), eq(userMediaEntries.userId, currentUser.id));
 
     const baseQuery = db
       .select({
@@ -146,19 +162,22 @@ export async function GET(request: NextRequest) {
 
     if (userId) {
       const rows = await baseQuery
-        .where(eq(userMediaEntries.userId, userId))
+        .where(and(eq(userMediaEntries.userId, userId), privacyFilter))
         .orderBy(desc(userMediaEntries.updatedAt));
       return NextResponse.json({ entries: rows });
     }
 
     if (username) {
       const rows = await baseQuery
-        .where(eq(users.username, username))
+        .where(and(eq(users.username, username), privacyFilter))
         .orderBy(desc(userMediaEntries.updatedAt));
       return NextResponse.json({ entries: rows });
     }
 
-    const rows = await baseQuery.orderBy(desc(userMediaEntries.updatedAt)).limit(30);
+    const rows = await baseQuery
+      .where(privacyFilter)
+      .orderBy(desc(userMediaEntries.updatedAt))
+      .limit(30);
     return NextResponse.json({ entries: rows });
   } catch (error) {
     console.error("Failed to fetch entries:", error);
@@ -180,6 +199,10 @@ export async function DELETE(request: NextRequest) {
 
     if (!id) {
       return NextResponse.json({ error: "Missing required param: id" }, { status: 400 });
+    }
+
+    if (!uuidSchema.safeParse(id).success) {
+      return NextResponse.json({ error: "Invalid entry id" }, { status: 400 });
     }
 
     // 2. Delete ONLY if the entry belongs to THIS logged-in user

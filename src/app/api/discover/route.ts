@@ -8,7 +8,14 @@ import type { IGDBGameItem } from "@/types/igdb";
 import type { UnifiedSearchResult } from "@/types/search";
 import type { TMDBResponse } from "@/types/tmdb";
 
-export { GENRE_MAP };
+const VALID_TYPES = new Set(["movie", "tv", "game"]);
+const VALID_SORTS = new Set(["popular", "top_rated", "upcoming"]);
+
+function parsePageParam(raw: string | null): number {
+  if (!raw) return 1;
+  const parsed = Number.parseInt(raw, 10);
+  return Number.isNaN(parsed) || parsed < 1 ? 1 : parsed;
+}
 
 export async function GET(request: NextRequest) {
   const authResult = await requireUser(request);
@@ -17,11 +24,20 @@ export async function GET(request: NextRequest) {
   }
 
   const { searchParams } = request.nextUrl;
-  const type = (searchParams.get("type") || "game") as "movie" | "tv" | "game";
+  const rawType = searchParams.get("type") || "game";
+  if (!VALID_TYPES.has(rawType)) {
+    return NextResponse.json({ error: `Invalid type "${rawType}"` }, { status: 400 });
+  }
+  const type = rawType as "movie" | "tv" | "game";
+
   const sort = searchParams.get("sort") || "popular";
+  if (!VALID_SORTS.has(sort)) {
+    return NextResponse.json({ error: `Invalid sort "${sort}"` }, { status: 400 });
+  }
+
   const genre = searchParams.get("genre");
   const year = searchParams.get("year");
-  const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10));
+  const page = parsePageParam(searchParams.get("page"));
 
   if (genre) {
     const isMismatch =
@@ -44,7 +60,7 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     const message = error instanceof Error ? error.message : "Failed to load titles";
     console.error("Discover API error:", message);
-    return NextResponse.json({ error: message }, { status: 500 });
+    return NextResponse.json({ error: "Failed to load titles" }, { status: 500 });
   }
 }
 
@@ -65,9 +81,7 @@ async function fetchTmdbDiscover(
   } else if (sort === "upcoming") {
     sortBy = type === "movie" ? "primary_release_date.asc" : "first_air_date.asc";
     extraFilters +=
-      type === "movie"
-        ? `&primary_release_date.gte=${today}&vote_count.gte=0`
-        : `&first_air_date.gte=${today}&vote_count.gte=0`;
+      type === "movie" ? `&primary_release_date.gte=${today}` : `&first_air_date.gte=${today}`;
   }
 
   if (genre && GENRE_MAP[genre]) {
@@ -103,7 +117,8 @@ async function fetchIgdbDiscover(
   page: number,
 ) {
   const limit = 24;
-  const offset = (page - 1) * limit;
+  const clampedPage = Math.min(page, 50);
+  const offset = (clampedPage - 1) * limit;
   const now = Math.floor(Date.now() / 1000);
   const conditions: string[] = ["cover != null", "cover.url != null"];
 
@@ -138,15 +153,14 @@ async function fetchIgdbDiscover(
     igdbFetch("/games/count", whereClause) as Promise<{ count: number }>,
   ]);
   const rawGames: IGDBGameItem[] = Array.isArray(games) ? games : [];
-  const totalCount =
-    countRes?.count && typeof countRes.count === "number" ? countRes.count : rawGames.length;
+  const totalCount = typeof countRes?.count === "number" ? countRes.count : rawGames.length;
   const totalPages = Math.min(50, Math.max(1, Math.ceil(totalCount / limit)));
 
   const results: UnifiedSearchResult[] = rawGames.map(mapIgdbGameToSearchResult);
 
   return NextResponse.json({
     results,
-    page,
+    page: clampedPage,
     totalPages,
     totalResults: totalCount,
   });

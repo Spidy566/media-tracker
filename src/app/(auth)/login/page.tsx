@@ -8,11 +8,11 @@ export default async function LoginPage({
 }: {
   searchParams: Promise<{ next?: string }>;
 }) {
-  const user = await getCurrentUser();
-  const { next } = await searchParams;
+  const [user, { next }] = await Promise.all([getCurrentUser(), searchParams]);
 
   if (user) {
-    const target = next?.startsWith("/") && !next.startsWith("//") ? next : "/";
+    const target =
+      next?.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : "/";
     redirect(target);
   }
 

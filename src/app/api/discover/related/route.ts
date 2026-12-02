@@ -20,16 +20,16 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Missing externalId parameter" }, { status: 400 });
   }
 
-  const parts = externalId.split(":");
+  const parts = externalId.trim().split(":");
   const source = parts[0];
 
   try {
     if (source === "tmdb") {
-      const type = parts[1] as "movie" | "tv";
+      const type = parts[1];
       const id = parts[2];
 
-      if (!id || !/^\d+$/.test(id)) {
-        return NextResponse.json({ error: "Invalid TMDB ID" }, { status: 400 });
+      if (parts.length !== 3 || (type !== "movie" && type !== "tv") || !id || !/^\d+$/.test(id)) {
+        return NextResponse.json({ error: "Invalid TMDB externalId" }, { status: 400 });
       }
 
       // Fetch /similar and /recommendations in parallel
@@ -38,7 +38,7 @@ export async function GET(request: NextRequest) {
         tmdbFetch(`/${type}/${id}/recommendations`),
       ]);
 
-      const seenIds = new Set<string>();
+      const seenIds = new Set<string>([`tmdb:${type}:${id}`]);
       const results: UnifiedSearchResult[] = [];
 
       const processList = (res: PromiseSettledResult<unknown>) => {
@@ -81,7 +81,7 @@ export async function GET(request: NextRequest) {
 
     if (source === "igdb") {
       const id = parts[1];
-      if (!id || !/^\d+$/.test(id)) {
+      if (parts.length !== 2 || !id || !/^\d+$/.test(id)) {
         return NextResponse.json({ error: "Invalid IGDB ID" }, { status: 400 });
       }
 
@@ -96,8 +96,9 @@ export async function GET(request: NextRequest) {
       const seenIds = new Set<string>();
 
       for (const sim of rawSimilar) {
+        if (!sim?.id || !sim.cover?.url) continue;
         const extId = `igdb:${sim.id}`;
-        if (!seenIds.has(extId) && sim.cover?.url) {
+        if (!seenIds.has(extId)) {
           seenIds.add(extId);
           results.push(mapIgdbGameToSearchResult(sim));
         }

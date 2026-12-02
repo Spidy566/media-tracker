@@ -22,7 +22,13 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const body = await request.json();
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+    }
+
     const parsed = removeSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json({ error: "Invalid input" }, { status: 400 });
@@ -49,10 +55,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Confirmation username does not match" }, { status: 400 });
     }
 
-    // Delete user (cascades user_media_entries, account, session)
-    await db.delete(account).where(eq(account.userId, targetUserId));
-    await db.delete(session).where(eq(session.userId, targetUserId));
-    await db.delete(users).where(eq(users.id, targetUserId));
+    // Delete user atomically (cascades user_media_entries, account, session)
+    await db.transaction(async (tx) => {
+      await tx.delete(account).where(eq(account.userId, targetUserId));
+      await tx.delete(session).where(eq(session.userId, targetUserId));
+      await tx.delete(users).where(eq(users.id, targetUserId));
+    });
 
     return NextResponse.json({
       success: true,

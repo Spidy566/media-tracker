@@ -17,12 +17,16 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const currentUser = await getCurrentUser();
+  const [currentUser, cookieStore] = await Promise.all([getCurrentUser(), cookies()]);
   if (!currentUser) {
     redirect("/login");
   }
 
-  const [rawEntries, trendingMovies, trendingTv, trendingGames, cookieStore] = await Promise.all([
+  const hiddenCookie = cookieStore.get(HOME_HIDDEN_COOKIE)?.value;
+  const hiddenSections = parseHiddenSections(hiddenCookie);
+  const fetchTrending = !hiddenSections.includes("trending");
+
+  const [rawEntries, trendingMovies, trendingTv, trendingGames] = await Promise.all([
     db
       .select({
         id: userMediaEntries.id,
@@ -46,10 +50,9 @@ export default async function HomePage() {
       .innerJoin(mediaItems, eq(userMediaEntries.mediaItemId, mediaItems.id))
       .where(eq(userMediaEntries.userId, currentUser.id))
       .orderBy(desc(userMediaEntries.updatedAt)),
-    getTrendingTmdb("movie", 10),
-    getTrendingTmdb("tv", 10),
-    getTrendingGames(10),
-    cookies(),
+    fetchTrending ? getTrendingTmdb("movie", 10) : Promise.resolve([]),
+    fetchTrending ? getTrendingTmdb("tv", 10) : Promise.resolve([]),
+    fetchTrending ? getTrendingGames(10) : Promise.resolve([]),
   ]);
 
   let doingCount = 0;
@@ -94,9 +97,6 @@ export default async function HomePage() {
     doneCount,
     totalCount: rawEntries.length,
   };
-
-  const hiddenCookie = cookieStore.get(HOME_HIDDEN_COOKIE)?.value;
-  const hiddenSections = parseHiddenSections(hiddenCookie);
 
   return (
     <DashboardClient

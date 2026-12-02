@@ -4,7 +4,13 @@ import { AlertTriangle, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { useEffect } from "react";
 
-export default function AppError({ error, retry }: { error: unknown; retry: () => void }) {
+export default function AppError({
+  error,
+  reset,
+}: {
+  error: Error & { digest?: string };
+  reset: () => void;
+}) {
   useEffect(() => {
     console.error("Unhandled runtime error:", error);
   }, [error]);
@@ -31,7 +37,7 @@ export default function AppError({ error, retry }: { error: unknown; retry: () =
       <div className="flex items-center gap-3">
         <button
           type="button"
-          onClick={() => retry()}
+          onClick={() => reset()}
           className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-foreground text-background text-xs font-bold hover:opacity-90 transition cursor-pointer shadow-xs"
         >
           <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />

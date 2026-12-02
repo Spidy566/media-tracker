@@ -3,10 +3,10 @@ import { requireUser } from "@/lib/auth";
 import { getMediaDetails } from "@/lib/media-details";
 
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ type: string; id: string }> },
 ) {
-  const authResult = await requireUser(_request);
+  const authResult = await requireUser(request);
   if (authResult instanceof NextResponse) {
     return authResult;
   }
@@ -32,6 +32,6 @@ export async function GET(
   } catch (error) {
     const message = error instanceof Error ? error.message : "Failed to fetch media details";
     console.error("Media details error:", message);
-    return NextResponse.json({ error: message }, { status: 500 });
+    return NextResponse.json({ error: "Failed to fetch media details" }, { status: 500 });
   }
 }

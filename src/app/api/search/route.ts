@@ -19,7 +19,10 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ results: [] });
   }
 
-  const cleanQuery = query.trim();
+  const cleanQuery = query
+    .trim()
+    .replace(/[\r\n]+/g, " ")
+    .slice(0, 100);
 
   // Run searches across TMDB (Movies & TV) and IGDB (Games) in parallel
   const [moviesRes, tvRes, gamesRes] = await Promise.allSettled([
@@ -32,22 +35,31 @@ export async function GET(request: NextRequest) {
     })(),
   ]);
 
-  const results: UnifiedSearchResult[] = [];
-
-  // Parse Movies
-  if (moviesRes.status === "fulfilled" && moviesRes.value?.results) {
-    const movieData = moviesRes.value as TMDBResponse;
-    results.push(
-      ...movieData.results.slice(0, 8).map((m) => mapTmdbItemToSearchResult(m, "movie")),
-    );
+  if (
+    moviesRes.status === "rejected" &&
+    tvRes.status === "rejected" &&
+    gamesRes.status === "rejected"
+  ) {
+    console.error("All search providers failed:", {
+      movies: moviesRes.reason,
+      tv: tvRes.reason,
+      games: gamesRes.reason,
+    });
+    return NextResponse.json({ error: "Search providers failed to load" }, { status: 502 });
   }
 
-  // Parse TV Shows
-  if (tvRes.status === "fulfilled" && tvRes.value?.results) {
-    const tvData = tvRes.value as TMDBResponse;
-    results.push(
-      ...tvData.results.slice(0, 8).map((show) => mapTmdbItemToSearchResult(show, "tv")),
-    );
+  const results: UnifiedSearchResult[] = [];
+
+  for (const [mediaType, res] of [
+    ["movie", moviesRes],
+    ["tv", tvRes],
+  ] as const) {
+    if (res.status === "fulfilled" && Array.isArray(res.value?.results)) {
+      const data = res.value as TMDBResponse;
+      results.push(
+        ...data.results.slice(0, 8).map((item) => mapTmdbItemToSearchResult(item, mediaType)),
+      );
+    }
   }
 
   // Parse Games

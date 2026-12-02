@@ -17,7 +17,7 @@ const querySchema = z.object({
       return year >= 1990 && year <= currentYear + 3;
     }, "Month must fall between 1990-01 and three years from now"),
   type: z.enum(["all", "movie", "tv", "game"]).default("all"),
-  lang: z.string().default("all"),
+  lang: z.string().max(10).default("all"),
   depth: z.enum(["top", "all"]).default("top"),
 });
 
@@ -37,22 +37,27 @@ export async function GET(request: NextRequest) {
 
   if (!parsed.success) {
     return NextResponse.json(
-      { error: "Invalid query parameters", details: parsed.error.format() },
+      { error: "Invalid query parameters", details: parsed.error.issues },
       { status: 400 },
     );
   }
 
-  const { response, revalidateSeconds, allFailed } = await fetchMonthlyCalendarReleases(
-    parsed.data,
-  );
+  try {
+    const { response, revalidateSeconds, allFailed } = await fetchMonthlyCalendarReleases(
+      parsed.data,
+    );
 
-  if (allFailed) {
-    return NextResponse.json({ error: "All calendar sources failed to load" }, { status: 502 });
+    if (allFailed) {
+      return NextResponse.json({ error: "All calendar sources failed to load" }, { status: 502 });
+    }
+
+    return NextResponse.json(response, {
+      headers: {
+        "Cache-Control": `private, max-age=${revalidateSeconds}, stale-while-revalidate=86400`,
+      },
+    });
+  } catch (error) {
+    console.error("Calendar API error:", error);
+    return NextResponse.json({ error: "Failed to load calendar releases" }, { status: 500 });
   }
-
-  return NextResponse.json(response, {
-    headers: {
-      "Cache-Control": `public, s-maxage=${revalidateSeconds}, stale-while-revalidate=86400`,
-    },
-  });
 }

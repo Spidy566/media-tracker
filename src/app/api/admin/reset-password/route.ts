@@ -23,7 +23,13 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const body = await request.json();
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+    }
+
     const parsed = resetSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json({ error: "Invalid input" }, { status: 400 });
@@ -43,26 +49,25 @@ export async function POST(request: NextRequest) {
 
     // 1. Generate random 16-character temporary password
     const chars = "23456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz!@#$";
-    const bytes = crypto.randomBytes(16);
     let tempPassword = "";
     for (let i = 0; i < 16; i++) {
-      tempPassword += chars[bytes[i] % chars.length];
+      tempPassword += chars[crypto.randomInt(chars.length)];
     }
 
     // 2. Hash with identical bcrypt function
     const newHash = await hashPassword(tempPassword);
 
-    // 3. Update credential account password
-    await db
-      .update(account)
-      .set({ password: newHash })
-      .where(and(eq(account.userId, targetUserId), eq(account.providerId, "credential")));
+    // 3. Update password & revoke active sessions atomically
+    await db.transaction(async (tx) => {
+      await tx
+        .update(account)
+        .set({ password: newHash })
+        .where(and(eq(account.userId, targetUserId), eq(account.providerId, "credential")));
 
-    // Keep users.passwordHash in sync
-    await db.update(users).set({ passwordHash: newHash }).where(eq(users.id, targetUserId));
+      await tx.update(users).set({ passwordHash: newHash }).where(eq(users.id, targetUserId));
 
-    // 4. Revoke that user's active sessions
-    await db.delete(session).where(eq(session.userId, targetUserId));
+      await tx.delete(session).where(eq(session.userId, targetUserId));
+    });
 
     return NextResponse.json({
       success: true,
