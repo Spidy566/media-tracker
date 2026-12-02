@@ -19,12 +19,17 @@ export async function tmdbFetch(endpoint: string, options?: RequestInit | number
       });
 
       if (!res.ok) {
-        throw new Error(`TMDB API error: ${res.status}`);
+        const err = new Error(`TMDB API error: ${res.status}`);
+        // Don't retry non-transient 4xx responses (except 429 rate limits)
+        if (res.status < 500 && res.status !== 429) {
+          throw Object.assign(err, { noRetry: true });
+        }
+        throw err;
       }
 
       return await res.json();
     } catch (err) {
-      if (attempt === retryCount) {
+      if ((err as { noRetry?: boolean })?.noRetry || attempt === retryCount) {
         throw err;
       }
       await new Promise((resolve) => setTimeout(resolve, 300));
@@ -96,6 +101,17 @@ export interface TmdbImagesData {
   backdrops?: TmdbBackdropItem[];
 }
 
+function pickTopVotedBackdrop(items: TmdbBackdropItem[]): string | null {
+  if (items.length === 0) return null;
+  const sorted = [...items].sort((a, b) => {
+    const voteDiff = (b.vote_average ?? 0) - (a.vote_average ?? 0);
+    return voteDiff !== 0 ? voteDiff : (b.vote_count ?? 0) - (a.vote_count ?? 0);
+  });
+  const path = sorted[0].file_path;
+  const cleanPath = path.startsWith("/") ? path : `/${path}`;
+  return `https://image.tmdb.org/t/p/w1280${cleanPath}`;
+}
+
 export function selectTmdbBackdrop(
   images?: TmdbImagesData | null,
   fallbackPath?: string | null,
@@ -103,34 +119,16 @@ export function selectTmdbBackdrop(
   const backdrops = images?.backdrops;
   if (backdrops && Array.isArray(backdrops) && backdrops.length > 0) {
     // 1. Textless backdrops with width >= 1920
-    const textless = backdrops.filter(
-      (b) => b.file_path && b.iso_639_1 === null && b.width >= 1920,
+    const textless = pickTopVotedBackdrop(
+      backdrops.filter((b) => b.file_path && b.iso_639_1 === null && b.width >= 1920),
     );
-    if (textless.length > 0) {
-      textless.sort((a, b) => {
-        const voteDiff = (b.vote_average ?? 0) - (a.vote_average ?? 0);
-        if (voteDiff !== 0) return voteDiff;
-        return (b.vote_count ?? 0) - (a.vote_count ?? 0);
-      });
-      const cleanPath = textless[0].file_path.startsWith("/")
-        ? textless[0].file_path
-        : `/${textless[0].file_path}`;
-      return `https://image.tmdb.org/t/p/w1280${cleanPath}`;
-    }
+    if (textless) return textless;
 
     // 2. Any backdrop with width >= 1920 (ignore language)
-    const anyHighRes = backdrops.filter((b) => b.file_path && b.width >= 1920);
-    if (anyHighRes.length > 0) {
-      anyHighRes.sort((a, b) => {
-        const voteDiff = (b.vote_average ?? 0) - (a.vote_average ?? 0);
-        if (voteDiff !== 0) return voteDiff;
-        return (b.vote_count ?? 0) - (a.vote_count ?? 0);
-      });
-      const cleanPath = anyHighRes[0].file_path.startsWith("/")
-        ? anyHighRes[0].file_path
-        : `/${anyHighRes[0].file_path}`;
-      return `https://image.tmdb.org/t/p/w1280${cleanPath}`;
-    }
+    const anyHighRes = pickTopVotedBackdrop(
+      backdrops.filter((b) => b.file_path && b.width >= 1920),
+    );
+    if (anyHighRes) return anyHighRes;
   }
 
   // 3. Fall back to fallbackPath (backdrop_path), never use the poster

@@ -177,7 +177,7 @@ export async function getTmdbMediaDetails(
 
   const title = tmdbData.title || tmdbData.name || "Untitled";
   const dateStr = tmdbData.release_date || tmdbData.first_air_date;
-  const releaseYear = dateStr ? parseInt(dateStr.slice(0, 4), 10) || null : null;
+  const releaseYear = dateStr ? Number.parseInt(dateStr.slice(0, 4), 10) || null : null;
   const posterUrl = tmdbData.poster_path
     ? `https://image.tmdb.org/t/p/w780${tmdbData.poster_path}`
     : null;
@@ -233,7 +233,7 @@ export async function getTmdbMediaDetails(
           title: r.title || r.name || "Untitled",
           mediaType: type,
           posterUrl: r.poster_path ? `https://image.tmdb.org/t/p/w780${r.poster_path}` : null,
-          releaseYear: recDate ? parseInt(recDate.slice(0, 4), 10) || null : null,
+          releaseYear: recDate ? Number.parseInt(recDate.slice(0, 4), 10) || null : null,
           rating: r.vote_average ? Math.round(r.vote_average * 10) / 10 : null,
         };
       },
@@ -257,7 +257,9 @@ export async function getTmdbMediaDetails(
             id: p.id,
             title: p.title,
             posterUrl: p.poster_path ? `https://image.tmdb.org/t/p/w780${p.poster_path}` : null,
-            releaseYear: p.release_date ? parseInt(p.release_date.slice(0, 4), 10) || null : null,
+            releaseYear: p.release_date
+              ? Number.parseInt(p.release_date.slice(0, 4), 10) || null
+              : null,
             rating: p.vote_average ? Math.round(p.vote_average * 10) / 10 : null,
             isCurrent: p.id === Number(id),
           }),

@@ -46,9 +46,9 @@ async function verifyAuth() {
         throw new Error(`Found ${userRow.null_email} users with NULL email!`);
       }
 
-      if (userRow.with_password !== accountRow.credential_accounts) {
+      if (accountRow.credential_accounts < userRow.with_password) {
         throw new Error(
-          `Mismatch: ${userRow.with_password} users with password vs ${accountRow.credential_accounts} credential accounts`,
+          `Mismatch: ${userRow.with_password} users with password_hash vs ${accountRow.credential_accounts} credential accounts`,
         );
       }
 

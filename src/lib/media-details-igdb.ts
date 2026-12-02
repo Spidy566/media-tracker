@@ -112,18 +112,15 @@ export async function getIgdbMediaDetails(
         ? game.aggregated_rating
         : null;
 
-  const screenshots: GameScreenshot[] = (game.screenshots || []).map(
-    (s: { id?: number; url?: string; width?: number; height?: number }) => {
-      const normalized = s.url?.startsWith("http") ? s.url : `https:${s.url || ""}`;
-      return {
-        id: s.id,
-        url: normalized.replace("t_thumb", "t_1080p"),
-        thumbnailUrl: normalized.replace("t_thumb", "t_screenshot_big"),
-        width: s.width,
-        height: s.height,
-      };
-    },
-  );
+  const screenshots: GameScreenshot[] = (game.screenshots || [])
+    .filter((s: { url?: string }) => Boolean(s.url))
+    .map((s: { id?: number; url: string; width?: number; height?: number }) => ({
+      id: s.id,
+      url: getIgdbCoverUrl(s.url, "1080p") || s.url,
+      thumbnailUrl: getIgdbCoverUrl(s.url, "screenshot_big") || s.url,
+      width: s.width,
+      height: s.height,
+    }));
 
   let timeToBeat: GameTimeToBeat | null = null;
   if (ttbSettled.status === "fulfilled" && ttbSettled.value?.[0]) {

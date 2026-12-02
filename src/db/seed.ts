@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { hashSync } from "bcrypt-ts";
 import { and, eq, sql } from "drizzle-orm";
 import {
   account,
@@ -23,8 +24,6 @@ if (process.env.NODE_ENV === "production" && process.env.ALLOW_PROD_SEED !== "tr
 /* -------------------------------------------------------------------------- */
 /*  Data                                                                      */
 /* -------------------------------------------------------------------------- */
-
-import { hashSync } from "bcrypt-ts";
 
 const DEFAULT_PASSWORD_HASH = hashSync("demo", 10);
 
@@ -254,6 +253,11 @@ async function seed() {
           userId: user.id,
           password: DEFAULT_PASSWORD_HASH,
         });
+      } else {
+        await tx
+          .update(account)
+          .set({ password: DEFAULT_PASSWORD_HASH })
+          .where(eq(account.id, existingAccount[0].id));
       }
     }
 

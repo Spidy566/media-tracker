@@ -43,7 +43,7 @@ export function MediaTypeIcon({
   className?: string;
 }) {
   const Icon = getMediaTypeIcon(type);
-  return <Icon className={className} />;
+  return <Icon className={className} aria-hidden="true" />;
 }
 
 /**

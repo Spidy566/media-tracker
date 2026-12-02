@@ -31,14 +31,11 @@ export function syncMediaImages(
 
   if (Object.keys(updates).length === 0) return;
 
-  try {
-    db.update(mediaItems)
-      .set(updates)
-      .where(eq(mediaItems.id, savedItem.id))
-      .catch((err) => console.warn("Failed to persist media images:", err));
-  } catch (err) {
-    console.warn("Failed to trigger media image update:", err);
-  }
+  void db
+    .update(mediaItems)
+    .set(updates)
+    .where(eq(mediaItems.id, savedItem.id))
+    .catch((err) => console.warn("Failed to persist media images:", err));
 }
 
 export async function fetchFriendsActivity(externalId: string, currentUserId?: string | null) {

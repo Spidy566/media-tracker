@@ -2,6 +2,7 @@ import { monthRange } from "@/lib/calendar-dates";
 import { TMDB_GENRE_NAMES } from "@/lib/genres";
 import { igdbFetch } from "@/lib/igdb";
 import { getIgdbCoverUrl } from "@/lib/igdb-helpers";
+import { normalizePosterUrl } from "@/lib/image-url";
 import { tmdbFetch } from "@/lib/tmdb";
 import type { CalendarApiResponse, CalendarItem } from "@/types/calendar";
 
@@ -72,7 +73,7 @@ async function fetchTmdbMonthlyReleases(
         releaseDate: dateStr,
         datePrecision: "day",
         releaseYear: dateStr ? Number.parseInt(dateStr.slice(0, 4), 10) : null,
-        posterUrl: item.poster_path ? `https://image.tmdb.org/t/p/w500${item.poster_path}` : null,
+        posterUrl: normalizePosterUrl(item.poster_path),
         summary: item.overview || null,
         genres,
         popularity: item.popularity ?? 0,
@@ -92,7 +93,7 @@ async function fetchIgdbMonthlyReleases(
   const [yearStr, monthStr] = month.split("-");
   const y = Number.parseInt(yearStr, 10);
   const m = Number.parseInt(monthStr, 10);
-  const lastDay = new Date(y, m, 0).getDate();
+  const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
   const startSec = Math.floor(Date.UTC(y, m - 1, 1, 0, 0, 0) / 1000);
   const endSec = Math.floor(Date.UTC(y, m - 1, lastDay, 23, 59, 59) / 1000);
 
