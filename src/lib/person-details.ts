@@ -277,7 +277,7 @@ function buildKnownForCredits(
 export async function getPersonDetails(id: number): Promise<PersonDetails | null> {
   let data: Record<string, unknown>;
   try {
-    data = await tmdbFetch(`/person/${id}?append_to_response=combined_credits,external_ids`, {
+    data = await tmdbFetch(`/person/${id}?append_to_response=combined_credits`, {
       next: { revalidate: 86400 },
     });
   } catch {
@@ -286,7 +286,6 @@ export async function getPersonDetails(id: number): Promise<PersonDetails | null
 
   if (!data?.id) return null;
 
-  const extIds = data.external_ids as Record<string, unknown> | undefined;
   const combinedCredits = data.combined_credits as
     | { cast?: RawCredit[]; crew?: RawCredit[] }
     | undefined;
@@ -308,12 +307,6 @@ export async function getPersonDetails(id: number): Promise<PersonDetails | null
     placeOfBirth: (data.place_of_birth as string) || null,
     biography: (data.biography as string) || null,
     profilePath: (data.profile_path as string) || null,
-    externalIds: {
-      imdbId: (extIds?.imdb_id as string) || null,
-      facebookId: (extIds?.facebook_id as string) || null,
-      instagramId: (extIds?.instagram_id as string) || null,
-      twitterId: (extIds?.twitter_id as string) || null,
-    },
     castCredits,
     crewGroups,
     knownFor: buildKnownForCredits(castCredits, allCrewCredits, knownForDepartment),

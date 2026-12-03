@@ -5,20 +5,13 @@ import { users } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 
-const profileSchema = z
-  .object({
-    displayName: z
-      .string()
-      .trim()
-      .min(1, "Display name must be at least 1 character")
-      .max(50, "Display name cannot exceed 50 characters")
-      .optional(),
-    isPublic: z.boolean().optional(),
-  })
-  .refine(
-    (data) => data.displayName !== undefined || data.isPublic !== undefined,
-    "At least one field must be provided",
-  );
+const profileSchema = z.object({
+  displayName: z
+    .string()
+    .trim()
+    .min(1, "Display name must be at least 1 character")
+    .max(50, "Display name cannot exceed 50 characters"),
+});
 
 export async function PATCH(request: NextRequest) {
   const authResult = await requireUser(request);
@@ -44,26 +37,18 @@ export async function PATCH(request: NextRequest) {
       );
     }
 
-    const updatePayload: { displayName?: string; isPublic?: boolean; updatedAt: Date } = {
-      updatedAt: new Date(),
-    };
-    if (result.data.displayName !== undefined) {
-      updatePayload.displayName = result.data.displayName;
-    }
-    if (result.data.isPublic !== undefined) {
-      updatePayload.isPublic = result.data.isPublic;
-    }
-
     const [updatedUser] = await db
       .update(users)
-      .set(updatePayload)
+      .set({
+        displayName: result.data.displayName,
+        updatedAt: new Date(),
+      })
       .where(eq(users.id, currentUser.id))
       .returning({
         id: users.id,
         username: users.username,
         displayName: users.displayName,
         avatarUrl: users.avatarUrl,
-        isPublic: users.isPublic,
       });
 
     if (!updatedUser) {

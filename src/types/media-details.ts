@@ -128,8 +128,6 @@ export interface MediaDetails {
   timeToBeat?: GameTimeToBeat | null;
   platforms?: string[];
   gameModes?: string[];
-  playerPerspectives?: string[];
-  themes?: string[];
   developer?: string | null;
   publisher?: string | null;
   screenshots?: GameScreenshot[];

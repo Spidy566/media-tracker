@@ -60,7 +60,7 @@ export async function getIgdbMediaDetails(
   externalId: string,
   currentUserId?: string | null,
 ): Promise<MediaDetails | null> {
-  const apicalypse = `where id = ${id}; fields name,summary,storyline,rating,aggregated_rating,age_ratings.*,platforms.name,game_modes.name,player_perspectives.name,themes.name,similar_games.name,similar_games.cover.url,similar_games.first_release_date,similar_games.rating,involved_companies.company.name,involved_companies.developer,involved_companies.publisher,screenshots.url,screenshots.width,screenshots.height,franchises.name,videos.video_id,first_release_date,genres.name,cover.url,artworks.url,artworks.width,artworks.height; limit 1;`;
+  const apicalypse = `where id = ${id}; fields name,summary,storyline,rating,aggregated_rating,age_ratings.*,platforms.name,game_modes.name,similar_games.name,similar_games.cover.url,similar_games.first_release_date,similar_games.rating,involved_companies.company.name,involved_companies.developer,involved_companies.publisher,screenshots.url,screenshots.width,screenshots.height,franchises.name,videos.video_id,first_release_date,genres.name,cover.url,artworks.url,artworks.width,artworks.height; limit 1;`;
   const ttbApicalypse = `where game_id = ${id}; fields hastily,normally,completely; limit 1;`;
 
   const [gameSettled, ttbSettled, entrySettled] = await Promise.allSettled([
@@ -185,9 +185,6 @@ export async function getIgdbMediaDetails(
     timeToBeat,
     platforms: game.platforms?.map((p: { name: string }) => p.name).filter(Boolean) || [],
     gameModes: game.game_modes?.map((m: { name: string }) => m.name).filter(Boolean) || [],
-    playerPerspectives:
-      game.player_perspectives?.map((p: { name: string }) => p.name).filter(Boolean) || [],
-    themes: game.themes?.map((t: { name: string }) => t.name).filter(Boolean) || [],
     developer,
     publisher,
     screenshots,

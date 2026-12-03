@@ -8,7 +8,6 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { CurrentUser } from "@/lib/auth";
-import { cn } from "@/lib/utils";
 
 interface ProfileCardProps {
   user: CurrentUser;
@@ -19,7 +18,6 @@ export function ProfileCard({ user }: ProfileCardProps) {
   const queryClient = useQueryClient();
 
   const [displayName, setDisplayName] = useState(user.displayName);
-  const [isPublic, setIsPublic] = useState(user.isPublic ?? true);
 
   const { mutate: updateName, isPending: isUpdatingName } = useMutation({
     mutationFn: async (newName: string) => {
@@ -51,38 +49,11 @@ export function ProfileCard({ user }: ProfileCardProps) {
     updateName(displayName.trim());
   };
 
-  const { mutate: updatePrivacy, isPending: isUpdatingPrivacy } = useMutation({
-    mutationFn: async (newIsPublic: boolean) => {
-      const res = await fetch("/api/users/profile", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ isPublic: newIsPublic }),
-      });
-      if (!res.ok) {
-        const errorData = await res.json().catch(() => ({}));
-        throw new Error(errorData.error || "Failed to update privacy");
-      }
-      return res.json();
-    },
-    onSuccess: (data) => {
-      const updated = data?.user?.isPublic ?? !isPublic;
-      setIsPublic(updated);
-      toast.success(updated ? "Profile is now public" : "Profile is now private");
-      queryClient.invalidateQueries({ queryKey: ["user"] });
-      router.refresh();
-    },
-    onError: (err: Error) => {
-      toast.error(err.message);
-    },
-  });
-
   return (
     <section className="p-6 rounded-2xl bg-card border border-border shadow-xs space-y-4">
       <div>
         <h2 className="text-base font-bold text-foreground font-sans">Profile</h2>
-        <p className="text-xs text-muted-foreground mt-0.5">
-          Your personal public profile details.
-        </p>
+        <p className="text-xs text-muted-foreground mt-0.5">Your personal profile details.</p>
       </div>
 
       <form onSubmit={handleNameSubmit} className="space-y-4 pt-2">
@@ -121,36 +92,6 @@ export function ProfileCard({ user }: ProfileCardProps) {
           <p className="text-[11px] text-muted-foreground font-mono">@{user.username}</p>
         </div>
       </form>
-
-      <div className="pt-4 border-t border-border flex items-center justify-between gap-4">
-        <div className="space-y-0.5">
-          <span className="text-sm font-semibold text-foreground block font-sans">
-            Public Profile
-          </span>
-          <span className="text-xs text-muted-foreground block">
-            Allow other members to see your Library and currently watching/playing items
-          </span>
-        </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={isPublic}
-          aria-label="Toggle public profile"
-          disabled={isUpdatingPrivacy}
-          onClick={() => updatePrivacy(!isPublic)}
-          className={cn(
-            "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50",
-            isPublic ? "bg-brand" : "bg-muted",
-          )}
-        >
-          <span
-            className={cn(
-              "pointer-events-none inline-block size-5 transform rounded-full bg-card shadow-xs ring-0 transition duration-200 ease-in-out",
-              isPublic ? "translate-x-5 bg-brand-foreground" : "translate-x-0 bg-muted-foreground",
-            )}
-          />
-        </button>
-      </div>
     </section>
   );
 }
