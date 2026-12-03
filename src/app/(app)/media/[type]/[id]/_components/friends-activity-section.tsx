@@ -44,6 +44,7 @@ export function FriendsActivitySection({ friendEntries }: FriendsActivitySection
                       width={32}
                       height={32}
                       className="size-8 rounded-full object-cover border border-border shrink-0"
+                      unoptimized
                     />
                   ) : (
                     <div className="size-8 rounded-full bg-muted border border-border text-foreground flex items-center justify-center font-semibold text-xs shrink-0">

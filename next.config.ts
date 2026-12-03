@@ -13,7 +13,12 @@ const nextConfig: NextConfig = {
         protocol: "https",
         hostname: "images.igdb.com",
       },
+      {
+        protocol: "https",
+        hostname: "api.dicebear.com",
+      },
     ],
+    dangerouslyAllowSVG: true,
   },
 };
 

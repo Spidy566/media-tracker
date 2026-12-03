@@ -4,7 +4,6 @@ import { Bookmark, Eye, EyeOff, Play, TrendingUp } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { usePosters } from "@/components/providers/poster-provider";
-import { Button } from "@/components/ui/button";
 import { HOME_HIDDEN_COOKIE, type HomeSection } from "@/lib/home-prefs";
 import { cn } from "@/lib/utils";
 
@@ -66,32 +65,46 @@ export function PreferencesCard({ initialHiddenSections }: PreferencesCardProps)
 
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-4">
-            <div className="space-y-0.5">
-              <span className="text-sm font-semibold text-foreground block font-sans">
-                Stealth Mode
-              </span>
-              <span className="text-xs text-muted-foreground block">
-                Hide cover posters and backdrops with typographic fallbacks for discreet browsing
-              </span>
+            <div className="flex items-center gap-3 min-w-0 flex-1">
+              <div className="size-9 rounded-xl bg-muted flex items-center justify-center text-foreground shrink-0">
+                {hidePosters ? (
+                  <EyeOff className="w-4 h-4 text-brand" aria-hidden="true" />
+                ) : (
+                  <Eye className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
+                )}
+              </div>
+              <div className="min-w-0">
+                <span className="text-sm font-semibold text-foreground block font-sans">
+                  Stealth Mode
+                </span>
+                <span className="text-xs text-muted-foreground block">
+                  Hide cover posters and backdrops with typographic fallbacks for discreet browsing
+                </span>
+              </div>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={togglePosters}
-              className="h-8 px-3 rounded-xl text-xs font-semibold border-border cursor-pointer shrink-0"
-            >
-              {hidePosters ? (
-                <>
-                  <EyeOff className="w-3.5 h-3.5 mr-1.5 text-brand" aria-hidden="true" /> Stealth
-                  Enabled
-                </>
-              ) : (
-                <>
-                  <Eye className="w-3.5 h-3.5 mr-1.5 text-muted-foreground" aria-hidden="true" />{" "}
-                  Posters Visible
-                </>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={hidePosters}
+              aria-label="Toggle Stealth Mode"
+              onClick={() => {
+                togglePosters();
+                router.refresh();
+              }}
+              className={cn(
+                "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                hidePosters ? "bg-brand" : "bg-muted",
               )}
-            </Button>
+            >
+              <span
+                className={cn(
+                  "pointer-events-none inline-block size-5 transform rounded-full bg-card shadow-xs ring-0 transition duration-200 ease-in-out",
+                  hidePosters
+                    ? "translate-x-5 bg-brand-foreground"
+                    : "translate-x-0 bg-muted-foreground",
+                )}
+              />
+            </button>
           </div>
         </div>
       </section>

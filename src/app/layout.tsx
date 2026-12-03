@@ -44,10 +44,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const cookieStore = await cookies();
-  const savedPosters = cookieStore.get(HIDE_POSTERS_COOKIE)?.value;
-  const hidePosters = savedPosters
-    ? savedPosters === "1"
-    : process.env.NEXT_PUBLIC_STEALTH_MODE === "true";
+  const hidePosters = cookieStore.get(HIDE_POSTERS_COOKIE)?.value === "1";
 
   return (
     <html
