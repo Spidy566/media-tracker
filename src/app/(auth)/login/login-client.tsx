@@ -1,6 +1,6 @@
 "use client";
 
-import { Eye, EyeOff, Film, KeyRound, Lock, LogIn, User, UserPlus } from "lucide-react";
+import { Eye, EyeOff, Film, Lock, LogIn, User, UserPlus } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
@@ -67,7 +67,6 @@ function PasswordField({
 
 function getSignUpErrorMessage(message?: string): string {
   const lower = message?.toLowerCase() ?? "";
-  if (lower.includes("invite")) return "Invalid invite code.";
   if (lower.includes("unique") || lower.includes("already") || lower.includes("exist")) {
     return "This username is already taken. Please choose another.";
   }
@@ -96,7 +95,6 @@ export function LoginClient() {
   const [signupUsername, setSignupUsername] = useState("");
   const [signupDisplayName, setSignupDisplayName] = useState("");
   const [signupPassword, setSignupPassword] = useState("");
-  const [signupInviteCode, setSignupInviteCode] = useState("");
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -144,10 +142,9 @@ export function LoginClient() {
     const cleanUsername = signupUsername.trim().toLowerCase();
     const cleanDisplayName = signupDisplayName.trim();
     const cleanPassword = signupPassword;
-    const cleanInviteCode = signupInviteCode.trim();
 
-    if (!cleanUsername || !cleanDisplayName || !cleanPassword || !cleanInviteCode) {
-      setErrorMessage("Please fill in all fields including the invite code.");
+    if (!cleanUsername || !cleanDisplayName || !cleanPassword) {
+      setErrorMessage("Please fill in all fields.");
       return;
     }
 
@@ -173,7 +170,6 @@ export function LoginClient() {
         password: cleanPassword,
         name: cleanDisplayName,
         username: cleanUsername,
-        inviteCode: cleanInviteCode,
       } as unknown as Parameters<typeof authClient.signUp.email>[0]);
 
       if (res.error) {
@@ -183,13 +179,8 @@ export function LoginClient() {
       }
 
       window.location.href = targetUrl;
-    } catch (err: unknown) {
-      const errorObj = err as { message?: string };
-      setErrorMessage(
-        errorObj?.message?.toLowerCase().includes("invite")
-          ? "Invalid invite code."
-          : "Sign-up failed. Please check your credentials.",
-      );
+    } catch {
+      setErrorMessage("Sign-up failed. Please check your credentials.");
       setIsSubmitting(false);
     }
   };
@@ -205,7 +196,7 @@ export function LoginClient() {
         <p className="text-xs text-muted-foreground">
           {mode === "signin"
             ? "Sign in to access your library and tracker"
-            : "Enter your invite code to join Tracklist"}
+            : "Create an account to join Tracklist"}
         </p>
       </div>
 
@@ -391,34 +382,6 @@ export function LoginClient() {
             onToggleShow={() => setShowPassword((prev) => !prev)}
             onChange={setSignupPassword}
           />
-
-          <div className="flex flex-col gap-1">
-            <label
-              htmlFor="signup-invite-code"
-              className="text-xs font-medium text-foreground tracking-wide flex items-center justify-between"
-            >
-              <span>Invite Code</span>
-              <span className="text-[11px] text-muted-foreground font-normal">Required</span>
-            </label>
-            <div className="relative">
-              <KeyRound
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground"
-                aria-hidden="true"
-              />
-              <input
-                id="signup-invite-code"
-                type="text"
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                required
-                value={signupInviteCode}
-                onChange={(e) => setSignupInviteCode(e.target.value)}
-                placeholder="Enter invite code"
-                className={cn(INPUT_BASE_CLASS, "pl-10 pr-3.5 font-mono")}
-              />
-            </div>
-          </div>
 
           <button
             type="submit"

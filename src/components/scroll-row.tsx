@@ -1,7 +1,8 @@
 "use client";
 
+import useEmblaCarousel from "embla-carousel-react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 
 interface ScrollRowProps {
@@ -19,48 +20,38 @@ export function ScrollRow({
   className,
   contentClassName,
 }: ScrollRowProps) {
-  const rowRef = useRef<HTMLDivElement>(null);
-  const [hasOverflow, setHasOverflow] = useState(false);
+  const [emblaRef, emblaApi] = useEmblaCarousel({
+    align: "start",
+    dragFree: true,
+    containScroll: "trimSnaps",
+  });
+
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
 
   useEffect(() => {
-    const el = rowRef.current;
-    if (!el) return;
+    if (!emblaApi) return;
 
-    const checkScroll = () => {
-      const { scrollLeft, scrollWidth, clientWidth } = el;
-      const overflow = scrollWidth > clientWidth + 2;
-      setHasOverflow(overflow);
-      setCanScrollLeft(scrollLeft > 2);
-      setCanScrollRight(scrollLeft < scrollWidth - clientWidth - 2);
+    const update = () => {
+      setCanScrollLeft(emblaApi.canScrollPrev());
+      setCanScrollRight(emblaApi.canScrollNext());
     };
 
-    checkScroll();
-
-    el.addEventListener("scroll", checkScroll, { passive: true });
-    const ro = new ResizeObserver(checkScroll);
-    ro.observe(el);
+    update();
+    emblaApi.on("select", update);
+    emblaApi.on("reInit", update);
 
     return () => {
-      el.removeEventListener("scroll", checkScroll);
-      ro.disconnect();
+      emblaApi.off("select", update);
+      emblaApi.off("reInit", update);
     };
-  }, []);
+  }, [emblaApi]);
 
-  const scroll = (direction: "left" | "right") => {
-    const el = rowRef.current;
-    if (!el) return;
-    const scrollAmount = el.clientWidth * 0.85;
-    el.scrollBy({
-      left: direction === "left" ? -scrollAmount : scrollAmount,
-      behavior: "smooth",
-    });
-  };
+  const hasOverflow = canScrollLeft || canScrollRight;
 
   return (
     <div className={cn("space-y-4 group/row", className)}>
-      {/* Header Row: Title on the left, optional action link and arrows on the right */}
+      {/* Header Row */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="min-w-0 flex-1">
           {typeof title === "string" ? (
@@ -75,12 +66,11 @@ export function ScrollRow({
         <div className="flex items-center gap-3 shrink-0">
           {action && <div className="flex items-center">{action}</div>}
 
-          {/* Scroll arrow buttons: size-9, rounded-full, appear on row hover */}
           {hasOverflow && (
             <div className="flex [@media(hover:none)]:hidden items-center gap-1.5 opacity-70 group-hover/row:opacity-100 transition-opacity">
               <button
                 type="button"
-                onClick={() => scroll("left")}
+                onClick={() => emblaApi?.scrollPrev()}
                 disabled={!canScrollLeft}
                 aria-label="Scroll left"
                 className="size-9 rounded-full border border-border bg-card hover:bg-muted text-foreground flex items-center justify-center transition focus:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer disabled:opacity-30 disabled:pointer-events-none disabled:cursor-not-allowed shadow-sm"
@@ -89,7 +79,7 @@ export function ScrollRow({
               </button>
               <button
                 type="button"
-                onClick={() => scroll("right")}
+                onClick={() => emblaApi?.scrollNext()}
                 disabled={!canScrollRight}
                 aria-label="Scroll right"
                 className="size-9 rounded-full border border-border bg-card hover:bg-muted text-foreground flex items-center justify-center transition focus:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer disabled:opacity-30 disabled:pointer-events-none disabled:cursor-not-allowed shadow-sm"
@@ -101,13 +91,12 @@ export function ScrollRow({
         </div>
       </div>
 
-      {/* Row container with edge fades and floating hover arrows */}
+      {/* Embla Carousel Viewport + Edge Fades + Floating Arrows */}
       <div className="relative">
-        {/* Floating Left Arrow on Hover */}
         {canScrollLeft && (
           <button
             type="button"
-            onClick={() => scroll("left")}
+            onClick={() => emblaApi?.scrollPrev()}
             aria-label="Scroll left"
             className="[@media(hover:none)]:hidden opacity-0 group-hover/row:opacity-100 transition-opacity absolute left-2 top-1/2 -translate-y-1/2 z-30 size-11 rounded-full bg-popover/90 hover:bg-popover text-foreground border border-border backdrop-blur-md flex items-center justify-center cursor-pointer shadow-xl focus:opacity-100"
           >
@@ -115,7 +104,6 @@ export function ScrollRow({
           </button>
         )}
 
-        {/* Left edge fade only when more content on the left */}
         {canScrollLeft && (
           <div
             aria-hidden="true"
@@ -123,18 +111,10 @@ export function ScrollRow({
           />
         )}
 
-        {/* Scrollable track */}
-        <div
-          ref={rowRef}
-          className={cn(
-            "overflow-x-auto snap-x snap-mandatory flex gap-5 scroll-smooth no-scrollbar pb-3",
-            contentClassName,
-          )}
-        >
-          {children}
+        <div ref={emblaRef} className="overflow-hidden">
+          <div className={cn("flex gap-5 pb-3", contentClassName)}>{children}</div>
         </div>
 
-        {/* Right edge fade only when more content on the right */}
         {canScrollRight && (
           <div
             aria-hidden="true"
@@ -142,11 +122,10 @@ export function ScrollRow({
           />
         )}
 
-        {/* Floating Right Arrow on Hover */}
         {canScrollRight && (
           <button
             type="button"
-            onClick={() => scroll("right")}
+            onClick={() => emblaApi?.scrollNext()}
             aria-label="Scroll right"
             className="[@media(hover:none)]:hidden opacity-0 group-hover/row:opacity-100 transition-opacity absolute right-2 top-1/2 -translate-y-1/2 z-30 size-11 rounded-full bg-popover/90 hover:bg-popover text-foreground border border-border backdrop-blur-md flex items-center justify-center cursor-pointer shadow-xl focus:opacity-100"
           >

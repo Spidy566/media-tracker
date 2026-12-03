@@ -1,9 +1,4 @@
-import {
-  computeFriendsRatingAverage,
-  fetchFriendsActivity,
-  formatSentenceCase,
-  syncMediaImages,
-} from "@/lib/media-details-shared";
+import { fetchMyMediaEntry, formatSentenceCase, syncMediaImages } from "@/lib/media-details-shared";
 import { selectTmdbBackdrop, selectTmdbTrailer, tmdbFetch } from "@/lib/tmdb";
 import type {
   CastMember,
@@ -156,9 +151,9 @@ export async function getTmdbMediaDetails(
 ): Promise<MediaDetails | null> {
   const tmdbEndpoint = `/${type}/${id}?append_to_response=videos,credits,images,recommendations,watch/providers,release_dates,content_ratings&include_image_language=en,null`;
 
-  const [tmdbSettled, squadSettled] = await Promise.allSettled([
+  const [tmdbSettled, entrySettled] = await Promise.allSettled([
     tmdbFetch(tmdbEndpoint, { next: { revalidate: 3600 } }),
-    fetchFriendsActivity(externalId, currentUserId),
+    fetchMyMediaEntry(externalId, currentUserId),
   ]);
 
   if (tmdbSettled.status !== "fulfilled" || !tmdbSettled.value) {
@@ -170,10 +165,8 @@ export async function getTmdbMediaDetails(
   }
 
   const tmdbData = tmdbSettled.value;
-  const { savedItem, squadEntries } =
-    squadSettled.status === "fulfilled"
-      ? squadSettled.value
-      : { savedItem: null, squadEntries: [] };
+  const { savedItem, myEntry } =
+    entrySettled.status === "fulfilled" ? entrySettled.value : { savedItem: null, myEntry: null };
 
   const title = tmdbData.title || tmdbData.name || "Untitled";
   const dateStr = tmdbData.release_date || tmdbData.first_air_date;
@@ -344,8 +337,7 @@ export async function getTmdbMediaDetails(
       typeof tmdbData.vote_average === "number" && tmdbData.vote_average > 0
         ? Math.round(tmdbData.vote_average * 10) / 10
         : null,
-    squadEntries,
-    squadRatingAverage: computeFriendsRatingAverage(squadEntries),
+    myEntry,
     watchProviders: extractWatchProviders(tmdbData["watch/providers"]?.results),
     cast,
     directors,

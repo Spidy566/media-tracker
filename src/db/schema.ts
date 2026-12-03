@@ -19,7 +19,7 @@ export const mediaStatusEnum = pgEnum("media_status", ["want_to", "doing", "done
 export type MediaType = (typeof mediaTypeEnum.enumValues)[number];
 export type MediaStatus = (typeof mediaStatusEnum.enumValues)[number];
 
-// 2A. Users (The Squad)
+// 2A. Users
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
   username: text("username").notNull().unique(),
@@ -137,9 +137,9 @@ export const userMediaEntries = pgTable(
     unique("user_media_unique").on(table.userId, table.mediaItemId),
     // Fast lookup for a user's shelf by status: WHERE user_id = X AND status = Y
     index("idx_user_entries_user_status").on(table.userId, table.status),
-    // Fast sort for squad feed: ORDER BY updated_at DESC
+    // Fast sort for activity feed: ORDER BY updated_at DESC
     index("idx_user_entries_updated_at").on(table.updatedAt),
-    // Fast lookup for squad activity on media detail: WHERE media_item_id = X
+    // Fast lookup for activity on media detail: WHERE media_item_id = X
     index("idx_user_entries_media_item").on(table.mediaItemId),
   ],
 );

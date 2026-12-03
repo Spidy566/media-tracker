@@ -1,10 +1,6 @@
 import { igdbFetch } from "@/lib/igdb";
 import { getIgdbCoverUrl, selectIgdbBackdrop } from "@/lib/igdb-helpers";
-import {
-  computeFriendsRatingAverage,
-  fetchFriendsActivity,
-  syncMediaImages,
-} from "@/lib/media-details-shared";
+import { fetchMyMediaEntry, syncMediaImages } from "@/lib/media-details-shared";
 import type {
   GameScreenshot,
   GameTimeToBeat,
@@ -67,10 +63,10 @@ export async function getIgdbMediaDetails(
   const apicalypse = `where id = ${id}; fields name,summary,storyline,rating,aggregated_rating,age_ratings.*,platforms.name,game_modes.name,player_perspectives.name,themes.name,similar_games.name,similar_games.cover.url,similar_games.first_release_date,similar_games.rating,involved_companies.company.name,involved_companies.developer,involved_companies.publisher,screenshots.url,screenshots.width,screenshots.height,franchises.name,videos.video_id,first_release_date,genres.name,cover.url,artworks.url,artworks.width,artworks.height; limit 1;`;
   const ttbApicalypse = `where game_id = ${id}; fields hastily,normally,completely; limit 1;`;
 
-  const [gameSettled, ttbSettled, squadSettled] = await Promise.allSettled([
+  const [gameSettled, ttbSettled, entrySettled] = await Promise.allSettled([
     igdbFetch("/games", apicalypse, { next: { revalidate: 3600 } }),
     igdbFetch("/game_time_to_beats", ttbApicalypse, { next: { revalidate: 3600 } }),
-    fetchFriendsActivity(externalId, currentUserId),
+    fetchMyMediaEntry(externalId, currentUserId),
   ]);
 
   if (gameSettled.status !== "fulfilled" || !gameSettled.value?.[0]) {
@@ -82,10 +78,8 @@ export async function getIgdbMediaDetails(
   }
 
   const game = gameSettled.value[0];
-  const { savedItem, squadEntries } =
-    squadSettled.status === "fulfilled"
-      ? squadSettled.value
-      : { savedItem: null, squadEntries: [] };
+  const { savedItem, myEntry } =
+    entrySettled.status === "fulfilled" ? entrySettled.value : { savedItem: null, myEntry: null };
 
   const posterUrl = getIgdbCoverUrl(game.cover?.url, "cover_big");
   const backdropUrl = await selectIgdbBackdrop(game.artworks, game.screenshots);
@@ -187,8 +181,7 @@ export async function getIgdbMediaDetails(
     episodesCount: null,
     ageRating: parseIgdbAgeRating(game.age_ratings),
     externalScore: rawScore ? Math.round((rawScore / 10) * 10) / 10 : null,
-    squadEntries,
-    squadRatingAverage: computeFriendsRatingAverage(squadEntries),
+    myEntry,
     timeToBeat,
     platforms: game.platforms?.map((p: { name: string }) => p.name).filter(Boolean) || [],
     gameModes: game.game_modes?.map((m: { name: string }) => m.name).filter(Boolean) || [],

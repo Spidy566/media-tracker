@@ -1,4 +1,3 @@
-import crypto from "node:crypto";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
@@ -8,16 +7,6 @@ import * as schema from "@/db/schema";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { hashPassword, verifyPassword } from "@/lib/password";
-
-function timingSafeEqualStr(a: string, b: string): boolean {
-  const bufA = Buffer.from(a);
-  const bufB = Buffer.from(b);
-  if (bufA.length !== bufB.length) {
-    crypto.timingSafeEqual(bufA, bufA);
-    return false;
-  }
-  return crypto.timingSafeEqual(bufA, bufB);
-}
 
 export const auth = betterAuth({
   baseURL: env.BETTER_AUTH_URL,
@@ -107,25 +96,11 @@ export const auth = betterAuth({
   },
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
-      // 1. Strictly forbid email login
+      // Strictly forbid email login
       if (ctx.path === "/sign-in/email") {
         throw new APIError("FORBIDDEN", {
           message: "Email sign-in is disabled. Use your username.",
         });
-      }
-
-      // 2. Intercept sign-up and check invite code with constant-time equality
-      if (ctx.path === "/sign-up/email") {
-        const inviteCode = ctx.body?.inviteCode;
-        if (
-          typeof inviteCode !== "string" ||
-          !timingSafeEqualStr(inviteCode.trim(), env.SQUAD_INVITE_CODE.trim())
-        ) {
-          throw new APIError("FORBIDDEN", {
-            message: "Invalid invite code",
-          });
-        }
-        delete ctx.body.inviteCode;
       }
     }),
   },

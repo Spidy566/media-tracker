@@ -109,9 +109,8 @@ export interface MediaDetails {
   ageRating: string | null;
   externalScore: number | null;
 
-  // Squad activity
-  squadEntries: Entry[];
-  squadRatingAverage: number | null;
+  // Current user's entry
+  myEntry: Entry | null;
 
   // Movies & TV
   watchProviders?: WatchProvidersGroup | null;

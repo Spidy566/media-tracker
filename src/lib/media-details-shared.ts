@@ -1,4 +1,4 @@
-import { and, eq, or } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { mediaItems, userMediaEntries, users } from "@/db/schema";
 import { db } from "@/lib/db";
 import { normalizeBackdropUrl, normalizePosterUrl } from "@/lib/image-url";
@@ -38,7 +38,7 @@ export function syncMediaImages(
     .catch((err) => console.warn("Failed to persist media images:", err));
 }
 
-export async function fetchFriendsActivity(externalId: string, currentUserId?: string | null) {
+export async function fetchMyMediaEntry(externalId: string, currentUserId?: string | null) {
   try {
     const [savedItem] = await db
       .select()
@@ -46,13 +46,9 @@ export async function fetchFriendsActivity(externalId: string, currentUserId?: s
       .where(eq(mediaItems.externalId, externalId))
       .limit(1);
 
-    let squadEntries: Entry[] = [];
-    if (savedItem) {
-      const privacyCondition = currentUserId
-        ? or(eq(users.isPublic, true), eq(users.id, currentUserId))
-        : eq(users.isPublic, true);
-
-      const rawSquad = await db
+    let myEntry: Entry | null = null;
+    if (savedItem && currentUserId) {
+      const [rawEntry] = await db
         .select({
           id: userMediaEntries.id,
           status: userMediaEntries.status,
@@ -80,24 +76,25 @@ export async function fetchFriendsActivity(externalId: string, currentUserId?: s
         .from(userMediaEntries)
         .innerJoin(users, eq(userMediaEntries.userId, users.id))
         .innerJoin(mediaItems, eq(userMediaEntries.mediaItemId, mediaItems.id))
-        .where(and(eq(userMediaEntries.mediaItemId, savedItem.id), privacyCondition));
+        .where(
+          and(
+            eq(userMediaEntries.mediaItemId, savedItem.id),
+            eq(userMediaEntries.userId, currentUserId),
+          ),
+        )
+        .limit(1);
 
-      squadEntries = rawSquad.map((e) => ({
-        ...e,
-        updatedAt: e.updatedAt.toISOString(),
-      }));
+      if (rawEntry) {
+        myEntry = {
+          ...rawEntry,
+          updatedAt: rawEntry.updatedAt.toISOString(),
+        };
+      }
     }
 
-    return { savedItem, squadEntries };
+    return { savedItem, myEntry };
   } catch (err) {
-    console.warn("Failed to fetch friends activity from DB:", err);
-    return { savedItem: null, squadEntries: [] };
+    console.warn("Failed to fetch user media entry from DB:", err);
+    return { savedItem: null, myEntry: null };
   }
-}
-
-export function computeFriendsRatingAverage(entries: Entry[]): number | null {
-  const rated = entries.filter((e) => typeof e.rating === "number" && e.rating > 0);
-  if (rated.length === 0) return null;
-  const total = rated.reduce((acc, curr) => acc + (curr.rating ?? 0), 0);
-  return Math.round((total / rated.length) * 10) / 10;
 }

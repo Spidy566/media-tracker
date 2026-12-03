@@ -10,12 +10,10 @@ import { getMediaDetails } from "@/lib/media-details";
 import { getMediaTypeLabel } from "@/lib/media-formatters";
 import { getHeroTitleSizeClass } from "@/lib/typography";
 import { cn } from "@/lib/utils";
-import type { Entry } from "@/types/entry";
 import type { MediaDetails } from "@/types/media-details";
 import { CastSection } from "./_components/cast-section";
 import { CollectionSection } from "./_components/collection-section";
 import { CrewSection } from "./_components/crew-section";
-import { FriendsActivitySection } from "./_components/friends-activity-section";
 import { GameDetailsSection } from "./_components/game-details-section";
 import { MediaDetailBanner } from "./_components/media-detail-banner";
 import { MediaFactsStrip } from "./_components/media-facts-strip";
@@ -105,15 +103,7 @@ export default async function MediaDetailPage({
     notFound();
   }
 
-  let myEntry: Entry | null = null;
-  const friendEntries: Entry[] = [];
-  for (const entry of details.squadEntries) {
-    if (entry.user.id === currentUser.id) {
-      myEntry = entry;
-    } else {
-      friendEntries.push(entry);
-    }
-  }
+  const { myEntry } = details;
 
   const mediaData = {
     id: details.id,
@@ -209,8 +199,8 @@ export default async function MediaDetailPage({
               </div>
             </div>
 
-            {/* Desktop Letterboxd Production Stats Bar (directly under poster) */}
-            <div className="hidden lg:grid grid-cols-3 divide-x divide-border/60 bg-card border border-border rounded-xl py-2 px-1 text-center shadow-2xs select-none">
+            {/* Desktop Production Stats Bar (directly under poster) */}
+            <div className="hidden lg:grid grid-cols-2 divide-x divide-border/60 bg-card border border-border rounded-xl py-2 px-1 text-center shadow-2xs select-none">
               <div className="px-2">
                 <div className="font-mono font-semibold text-xs text-foreground flex items-center justify-center gap-1 tabular-nums">
                   <Star className="size-3 text-rating fill-rating" aria-hidden="true" />
@@ -218,22 +208,6 @@ export default async function MediaDetailPage({
                 </div>
                 <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide block">
                   {type === "game" ? "IGDB" : "TMDB"}
-                </span>
-              </div>
-
-              <div className="px-2">
-                <div className="font-mono font-semibold text-xs text-foreground flex items-center justify-center gap-1 tabular-nums">
-                  {details.squadRatingAverage !== null ? (
-                    <>
-                      <Star className="size-3 text-rating fill-rating" aria-hidden="true" />
-                      <span>{details.squadRatingAverage.toFixed(1)}</span>
-                    </>
-                  ) : (
-                    <span>{friendEntries.length}</span>
-                  )}
-                </div>
-                <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide block">
-                  {details.squadRatingAverage !== null ? "Friends ★" : "Friends' logs"}
                 </span>
               </div>
 
@@ -370,9 +344,6 @@ export default async function MediaDetailPage({
                 )}
               </>
             )}
-
-            {/* Friends' Activity & Reviews (Letterboxd / Backloggd Style) */}
-            <FriendsActivitySection friendEntries={friendEntries} />
 
             {/* Trailer Embed */}
             {details.trailerUrl && (

@@ -27,7 +27,7 @@ if (process.env.NODE_ENV === "production" && process.env.ALLOW_PROD_SEED !== "tr
 
 const DEFAULT_PASSWORD_HASH = hashSync("demo", 10);
 
-const SQUAD = [{ username: "demo", displayName: "Demo User" }].map((u) => ({
+const SEED_USERS = [{ username: "demo", displayName: "Demo User" }].map((u) => ({
   ...u,
   email: `${u.username}@tracklist.invalid`,
   emailVerified: true,
@@ -199,7 +199,7 @@ function required<T>(map: Map<string, T>, key: string, label: string): T {
 async function seed() {
   // Validate data up front so we fail before touching the DB.
   const catalogIds = new Set(CATALOG.map((c) => c.externalId));
-  const usernames = new Set(SQUAD.map((u) => u.username));
+  const usernames = new Set(SEED_USERS.map((u) => u.username));
   for (const e of ENTRIES) {
     if (!catalogIds.has(e.externalId))
       throw new Error(`Entry references unknown media: ${e.externalId}`);
@@ -220,10 +220,10 @@ async function seed() {
       await tx.delete(users);
     }
 
-    console.log("🌱 Seeding squad users...");
+    console.log("🌱 Seeding users...");
     const insertedUsers = await tx
       .insert(users)
-      .values(SQUAD)
+      .values(SEED_USERS)
       .onConflictDoUpdate({
         target: users.username,
         set: {
@@ -285,7 +285,7 @@ async function seed() {
       });
     const itemIds = new Map(insertedItems.map((m) => [m.externalId, m.id]));
 
-    console.log("⭐ Seeding squad reviews and backlog tracking...");
+    console.log("⭐ Seeding reviews and backlog tracking...");
     const now = new Date();
     const rows = ENTRIES.map((e) => ({
       userId: required(userIds, e.username, "user"),
@@ -322,7 +322,7 @@ async function seed() {
   }
 
   console.log(
-    `✅ Seed complete: ${SQUAD.length} users, ${CATALOG.length} media items, ${ENTRIES.length} entries.`,
+    `✅ Seed complete: ${SEED_USERS.length} users, ${CATALOG.length} media items, ${ENTRIES.length} entries.`,
   );
 }
 
