@@ -19,7 +19,6 @@ async function verifyAuth() {
       const userRes = await client.query(
         `SELECT 
           COUNT(*)::int as total,
-          COUNT(password_hash)::int as with_password,
           COUNT(*) FILTER (WHERE email IS NULL)::int as null_email,
           COUNT(*) FILTER (WHERE email_verified = true)::int as verified_email
         FROM users;`,
@@ -36,7 +35,6 @@ async function verifyAuth() {
       const accountRow = accountRes.rows[0];
 
       console.log(`📊 Users Total: ${userRow.total}`);
-      console.log(`📊 Users with password: ${userRow.with_password}`);
       console.log(`📊 Users with null email: ${userRow.null_email}`);
       console.log(`📊 Users with verified email: ${userRow.verified_email}`);
       console.log(`📊 Total accounts: ${accountRow.total_accounts}`);
@@ -46,9 +44,9 @@ async function verifyAuth() {
         throw new Error(`Found ${userRow.null_email} users with NULL email!`);
       }
 
-      if (accountRow.credential_accounts < userRow.with_password) {
+      if (accountRow.credential_accounts < userRow.total) {
         throw new Error(
-          `Mismatch: ${userRow.with_password} users with password_hash vs ${accountRow.credential_accounts} credential accounts`,
+          `Mismatch: ${userRow.total} users vs ${accountRow.credential_accounts} credential accounts`,
         );
       }
 

@@ -1,7 +1,7 @@
-import { and, desc, eq, or } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { mediaItems, userMediaEntries, users } from "@/db/schema";
+import { mediaItems, userMediaEntries } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { normalizeBackdropUrl, normalizePosterUrl } from "@/lib/image-url";
@@ -109,78 +109,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: true, entry, media: savedItem }, { status: 201 });
   } catch (error) {
     console.error("Failed to track media:", error);
-    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
-  }
-}
-
-// GET /api/entries — Get entries (feed or profile)
-export async function GET(request: NextRequest) {
-  try {
-    const authResult = await requireUser(request);
-    if (authResult instanceof NextResponse) {
-      return authResult;
-    }
-    const currentUser = authResult;
-
-    const { searchParams } = request.nextUrl;
-    const userId = searchParams.get("userId");
-    const username = searchParams.get("username");
-
-    if (userId && !uuidSchema.safeParse(userId).success) {
-      return NextResponse.json({ error: "Invalid userId" }, { status: 400 });
-    }
-
-    const privacyFilter = or(eq(users.isPublic, true), eq(userMediaEntries.userId, currentUser.id));
-
-    const baseQuery = db
-      .select({
-        id: userMediaEntries.id,
-        status: userMediaEntries.status,
-        rating: userMediaEntries.rating,
-        reviewNote: userMediaEntries.reviewNote,
-        updatedAt: userMediaEntries.updatedAt,
-        user: {
-          id: users.id,
-          username: users.username,
-          displayName: users.displayName,
-          avatarUrl: users.avatarUrl,
-        },
-        media: {
-          id: mediaItems.id,
-          externalId: mediaItems.externalId,
-          mediaType: mediaItems.mediaType,
-          title: mediaItems.title,
-          releaseYear: mediaItems.releaseYear,
-          posterUrl: mediaItems.posterUrl,
-          creator: mediaItems.creator,
-          genres: mediaItems.genres,
-        },
-      })
-      .from(userMediaEntries)
-      .innerJoin(users, eq(userMediaEntries.userId, users.id))
-      .innerJoin(mediaItems, eq(userMediaEntries.mediaItemId, mediaItems.id));
-
-    if (userId) {
-      const rows = await baseQuery
-        .where(and(eq(userMediaEntries.userId, userId), privacyFilter))
-        .orderBy(desc(userMediaEntries.updatedAt));
-      return NextResponse.json({ entries: rows });
-    }
-
-    if (username) {
-      const rows = await baseQuery
-        .where(and(eq(users.username, username), privacyFilter))
-        .orderBy(desc(userMediaEntries.updatedAt));
-      return NextResponse.json({ entries: rows });
-    }
-
-    const rows = await baseQuery
-      .where(privacyFilter)
-      .orderBy(desc(userMediaEntries.updatedAt))
-      .limit(30);
-    return NextResponse.json({ entries: rows });
-  } catch (error) {
-    console.error("Failed to fetch entries:", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }

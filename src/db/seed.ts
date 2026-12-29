@@ -31,7 +31,6 @@ const SEED_USERS = [{ username: "demo", displayName: "Demo User" }].map((u) => (
   ...u,
   email: `${u.username}@tracklist.invalid`,
   emailVerified: true,
-  passwordHash: DEFAULT_PASSWORD_HASH,
   avatarUrl: `https://api.dicebear.com/7.x/bottts/svg?seed=${u.username}`,
 }));
 
@@ -229,7 +228,6 @@ async function seed() {
         set: {
           displayName: sql`excluded.display_name`,
           avatarUrl: sql`excluded.avatar_url`,
-          passwordHash: sql`excluded.password_hash`,
           email: sql`excluded.email`,
           emailVerified: sql`excluded.email_verified`,
         },

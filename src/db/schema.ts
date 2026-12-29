@@ -1,4 +1,4 @@
-import { relations, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import {
   bigint,
   boolean,
@@ -24,11 +24,9 @@ export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
   username: text("username").notNull().unique(),
   displayName: text("display_name").notNull(),
-  passwordHash: text("password_hash"),
   avatarUrl: text("avatar_url"),
   email: text("email").notNull().unique(),
   emailVerified: boolean("email_verified").default(false).notNull(),
-  isPublic: boolean("is_public").default(true).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 });
@@ -107,7 +105,6 @@ export const mediaItems = pgTable(
     releaseYear: integer("release_year"),
     posterUrl: text("poster_url"),
     backdropUrl: text("backdrop_url"),
-    trailerUrl: text("trailer_url"),
     creator: text("creator"),
     summary: text("summary"),
     genres: text("genres").array().notNull().default([]),
@@ -143,39 +140,3 @@ export const userMediaEntries = pgTable(
     index("idx_user_entries_media_item").on(table.mediaItemId),
   ],
 );
-
-// 3. Relations
-export const usersRelations = relations(users, ({ many }) => ({
-  entries: many(userMediaEntries),
-  sessions: many(session),
-  accounts: many(account),
-}));
-
-export const sessionRelations = relations(session, ({ one }) => ({
-  user: one(users, {
-    fields: [session.userId],
-    references: [users.id],
-  }),
-}));
-
-export const accountRelations = relations(account, ({ one }) => ({
-  user: one(users, {
-    fields: [account.userId],
-    references: [users.id],
-  }),
-}));
-
-export const mediaItemsRelations = relations(mediaItems, ({ many }) => ({
-  entries: many(userMediaEntries),
-}));
-
-export const userMediaEntriesRelations = relations(userMediaEntries, ({ one }) => ({
-  user: one(users, {
-    fields: [userMediaEntries.userId],
-    references: [users.id],
-  }),
-  mediaItem: one(mediaItems, {
-    fields: [userMediaEntries.mediaItemId],
-    references: [mediaItems.id],
-  }),
-}));

@@ -64,8 +64,6 @@ export async function POST(request: NextRequest) {
         .set({ password: newHash })
         .where(and(eq(account.userId, targetUserId), eq(account.providerId, "credential")));
 
-      await tx.update(users).set({ passwordHash: newHash }).where(eq(users.id, targetUserId));
-
       await tx.delete(session).where(eq(session.userId, targetUserId));
     });
 

@@ -22,6 +22,13 @@
       "when": 1793875906909,
       "tag": "0002_supreme_nightshade",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798521778766,
+      "tag": "0003_steady_silver_surfer",
+      "breakpoints": true
     }
   ]
 }
