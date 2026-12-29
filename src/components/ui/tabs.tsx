@@ -157,7 +157,7 @@ function TabsTrigger({ className, ...props }: React.ComponentProps<typeof TabsPr
         "group/trigger relative inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-sm font-medium whitespace-nowrap text-muted-foreground outline-none cursor-pointer select-none transition-colors duration-150 rounded-md",
         "data-[state=inactive]:hover:bg-muted/60 data-[state=inactive]:hover:text-foreground",
         "data-[state=active]:bg-transparent data-[state=active]:text-foreground",
-        "[&_.tab-count]:text-muted-foreground [&_.tab-count]:transition-colors [&_.tab-count]:duration-150 hover:[&_.tab-count]:text-foreground/80",
+        "[&_.tab-count]:text-muted-foreground [&_.tab-count]:transition-colors [&_.tab-count]:duration-150 hover:[&_.tab-count]:text-foreground/80 data-[state=active]:[&_.tab-count]:text-foreground/80",
         "focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:rounded-md",
         "disabled:pointer-events-none disabled:opacity-50",
         // Respect prefers-reduced-motion

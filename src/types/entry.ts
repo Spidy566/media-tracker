@@ -30,4 +30,6 @@ export interface Entry {
   media: EntryMedia;
 }
 
-export type LibraryEntry = Omit<Entry, "user" | "reviewNote">;
+export type LibraryEntry = Omit<Entry, "user" | "reviewNote"> & {
+  reviewNote?: string | null;
+};

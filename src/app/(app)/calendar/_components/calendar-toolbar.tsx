@@ -13,6 +13,13 @@ import {
 } from "lucide-react";
 import { Popover } from "radix-ui";
 import { useState } from "react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { MONTHS_SHORT } from "@/lib/calendar-dates";
 import { cn } from "@/lib/utils";
 
@@ -136,7 +143,7 @@ export function CalendarToolbar({
   const isNonEnglish = lang !== "all" && lang !== "en";
 
   return (
-    <div className="sticky top-20 z-20 bg-background/90 backdrop-blur-md border-b border-border transition-colors">
+    <div className="sticky top-14.5 z-20 bg-background/90 backdrop-blur-md border-b border-border transition-colors">
       <div className="w-full px-4 sm:px-6 md:px-8 lg:px-12 py-3 space-y-3">
         {/* Row 1: Month navigation + View switch */}
         <div className="flex items-center justify-between gap-3">
@@ -295,33 +302,27 @@ export function CalendarToolbar({
               )}
             </div>
 
-            <div className="flex items-center gap-1 shrink-0">
-              {REGION_OPTIONS.map((r) => {
-                const isSelected = lang === r.key;
-                return (
-                  <button
-                    key={r.key}
-                    type="button"
-                    aria-pressed={isSelected}
-                    onClick={() => {
-                      const nextUpdates: { lang: string; type?: string } = { lang: r.key };
-                      if (r.key !== "all" && r.key !== "en" && type === "game") {
-                        nextUpdates.type = "all";
-                      }
-                      onUpdateUrl(nextUpdates);
-                    }}
-                    className={cn(
-                      "px-3 py-1.5 rounded-xl text-xs font-medium transition cursor-pointer shrink-0 border",
-                      isSelected
-                        ? "bg-foreground text-background border-foreground font-semibold shadow-2xs"
-                        : "bg-card/70 text-muted-foreground hover:text-foreground border-border hover:bg-card",
-                    )}
-                  >
+            <Select
+              value={lang}
+              onValueChange={(nextLang) => {
+                const nextUpdates: { lang: string; type?: string } = { lang: nextLang };
+                if (nextLang !== "all" && nextLang !== "en" && type === "game") {
+                  nextUpdates.type = "all";
+                }
+                onUpdateUrl(nextUpdates);
+              }}
+            >
+              <SelectTrigger aria-label="Filter releases by language" className="h-9 text-xs">
+                <SelectValue placeholder="All languages" />
+              </SelectTrigger>
+              <SelectContent align="start">
+                {REGION_OPTIONS.map((r) => (
+                  <SelectItem key={r.key} value={r.key}>
                     {r.label}
-                  </button>
-                );
-              })}
-            </div>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
 
             {isNonEnglish && (
               <span className="text-[11px] text-muted-foreground/80 shrink-0 italic">
@@ -338,7 +339,7 @@ export function CalendarToolbar({
               onToggle={() => onUpdateUrl({ top: isTopOnly ? 0 : 1 })}
             />
             <ToolbarSwitch
-              label="In My Queue"
+              label="In My Library"
               checked={isMyListOnly}
               activeTrackClass="bg-status-queue text-background"
               onToggle={() => onUpdateUrl({ mine: isMyListOnly ? 0 : 1 })}

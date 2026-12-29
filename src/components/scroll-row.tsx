@@ -96,9 +96,10 @@ export function ScrollRow({
         {canScrollLeft && (
           <button
             type="button"
+            tabIndex={-1}
+            aria-hidden="true"
             onClick={() => emblaApi?.scrollPrev()}
-            aria-label="Scroll left"
-            className="[@media(hover:none)]:hidden opacity-0 group-hover/row:opacity-100 transition-opacity absolute left-2 top-1/2 -translate-y-1/2 z-30 size-11 rounded-full bg-popover/90 hover:bg-popover text-foreground border border-border backdrop-blur-md flex items-center justify-center cursor-pointer shadow-xl focus:opacity-100"
+            className="[@media(hover:none)]:hidden opacity-0 group-hover/row:opacity-100 transition-opacity absolute left-2 top-1/2 -translate-y-1/2 z-30 size-10 rounded-full bg-popover/95 hover:bg-secondary text-foreground border border-input flex items-center justify-center cursor-pointer shadow-lg"
           >
             <ChevronLeft className="size-5" aria-hidden="true" />
           </button>
@@ -125,9 +126,10 @@ export function ScrollRow({
         {canScrollRight && (
           <button
             type="button"
+            tabIndex={-1}
+            aria-hidden="true"
             onClick={() => emblaApi?.scrollNext()}
-            aria-label="Scroll right"
-            className="[@media(hover:none)]:hidden opacity-0 group-hover/row:opacity-100 transition-opacity absolute right-2 top-1/2 -translate-y-1/2 z-30 size-11 rounded-full bg-popover/90 hover:bg-popover text-foreground border border-border backdrop-blur-md flex items-center justify-center cursor-pointer shadow-xl focus:opacity-100"
+            className="[@media(hover:none)]:hidden opacity-0 group-hover/row:opacity-100 transition-opacity absolute right-2 top-1/2 -translate-y-1/2 z-30 size-10 rounded-full bg-popover/95 hover:bg-secondary text-foreground border border-input flex items-center justify-center cursor-pointer shadow-lg"
           >
             <ChevronRight className="size-5" aria-hidden="true" />
           </button>

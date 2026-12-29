@@ -3,6 +3,7 @@
 import { Bookmark, Eye, EyeOff, Play, TrendingUp } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { toast } from "sonner";
 import { usePosters } from "@/components/providers/poster-provider";
 import { HOME_HIDDEN_COOKIE, type HomeSection } from "@/lib/home-prefs";
 import { cn } from "@/lib/utils";
@@ -88,7 +89,9 @@ export function PreferencesCard({ initialHiddenSections }: PreferencesCardProps)
               aria-checked={hidePosters}
               aria-label="Toggle Stealth Mode"
               onClick={() => {
+                const next = !hidePosters;
                 togglePosters();
+                toast.success(next ? "Stealth Mode enabled" : "Stealth Mode disabled");
                 router.refresh();
               }}
               className={cn(

@@ -1,5 +1,8 @@
+import { and, eq, inArray } from "drizzle-orm";
 import { type NextRequest, NextResponse } from "next/server";
+import { type MediaStatus, mediaItems, userMediaEntries } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
+import { db } from "@/lib/db";
 import { igdbFetch } from "@/lib/igdb";
 import { mapIgdbGameToSearchResult, mapTmdbItemToSearchResult } from "@/lib/media-discover";
 import { tmdbFetch } from "@/lib/tmdb";
@@ -12,6 +15,7 @@ export async function GET(request: NextRequest) {
   if (authResult instanceof NextResponse) {
     return authResult;
   }
+  const currentUser = authResult;
 
   const query = request.nextUrl.searchParams.get("q");
 
@@ -68,5 +72,36 @@ export async function GET(request: NextRequest) {
     results.push(...gameData.slice(0, 8).map(mapIgdbGameToSearchResult));
   }
 
-  return NextResponse.json({ results });
+  // Hydrate the logged-in user's existing entry status for matched catalog items
+  const statusMap = new Map<string, MediaStatus>();
+  if (results.length > 0) {
+    try {
+      const externalIds = results.map((r) => r.externalId);
+      const existing = await db
+        .select({
+          externalId: mediaItems.externalId,
+          status: userMediaEntries.status,
+        })
+        .from(userMediaEntries)
+        .innerJoin(mediaItems, eq(userMediaEntries.mediaItemId, mediaItems.id))
+        .where(
+          and(
+            eq(userMediaEntries.userId, currentUser.id),
+            inArray(mediaItems.externalId, externalIds),
+          ),
+        );
+      for (const row of existing) {
+        statusMap.set(row.externalId, row.status);
+      }
+    } catch (err) {
+      console.warn("Failed to hydrate tracked status in search:", err);
+    }
+  }
+
+  return NextResponse.json({
+    results: results.map((r) => ({
+      ...r,
+      currentStatus: statusMap.get(r.externalId) ?? null,
+    })),
+  });
 }

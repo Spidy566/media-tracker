@@ -7,7 +7,7 @@ import { MediaCard, type MediaStatus } from "@/components/media-card";
 import { useDebounce } from "@/hooks/use-debounce";
 import { useEntryMutations } from "@/hooks/use-entry-mutations";
 import { useSearchModal } from "@/hooks/use-search-modal";
-import { getStatusLabel } from "@/lib/media-formatters";
+import { getMediaTypeLabel, getStatusLabel } from "@/lib/media-formatters";
 import { cn, getMediaHref } from "@/lib/utils";
 import type { LibraryEntry } from "@/types/entry";
 import {
@@ -63,6 +63,26 @@ function buildLibraryUrl(
 
   const qs = params.toString();
   return qs ? `/library?${qs}` : "/library";
+}
+
+function matchesSearchQuery(entry: LibraryEntry, normalizedQuery: string): boolean {
+  if (!normalizedQuery) return true;
+  if (entry.media.title.toLowerCase().includes(normalizedQuery)) return true;
+  return Boolean(entry.media.creator?.toLowerCase().includes(normalizedQuery));
+}
+
+function buildCardSubtitle(entry: LibraryEntry, activeTab: TabType): string {
+  const parts: string[] = [getMediaTypeLabel(entry.media.mediaType)];
+  if (activeTab === "all") {
+    const label = entry.status === "doing" ? "Active" : getStatusLabel(entry.status);
+    parts.push(label);
+  } else if (entry.media.releaseYear) {
+    parts.push(String(entry.media.releaseYear));
+  }
+  if (entry.rating) {
+    parts.push(`★ ${entry.rating}`);
+  }
+  return parts.join(" · ");
 }
 
 export function LibraryClient({ initialEntries }: LibraryClientProps) {
@@ -140,22 +160,26 @@ export function LibraryClient({ initialEntries }: LibraryClientProps) {
     }
   };
 
+  const clearFadingState = (id: string) => {
+    setFadingEntryIds((prev) => {
+      if (!prev.has(id)) return prev;
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
+  };
+
   const rollbackEntries = (id?: string) => {
     if (id) {
       clearFadeTimer(id);
-      setFadingEntryIds((prev) => {
-        if (!prev.has(id)) return prev;
-        const next = new Set(prev);
-        next.delete(id);
-        return next;
-      });
+      clearFadingState(id);
     }
     setEntries(initialEntries);
   };
 
-  // Quick status progression & removal mutations with optimistic fade, rollback, and Undo toast
+  // Quick status progression & removal mutations with optimistic fade, rollback, and lossless Undo toast
   const { logEntry, removeEntry } = useEntryMutations<
-    { previousStatus?: MediaStatus | null; entryId?: string },
+    { previousStatus?: MediaStatus | null; entryId?: string; isUndo?: boolean },
     LibraryEntry
   >({
     onLogMutate: ({ media, status }) => {
@@ -174,14 +198,14 @@ export function LibraryClient({ initialEntries }: LibraryClientProps) {
                 : e,
             ),
           );
-          setFadingEntryIds((prev) => {
-            const next = new Set(prev);
-            next.delete(matched.id);
-            return next;
-          });
+          clearFadingState(matched.id);
         }, 300);
         fadeTimersRef.current.set(matched.id, timer);
       } else {
+        if (matched) {
+          clearFadeTimer(matched.id);
+          clearFadingState(matched.id);
+        }
         setEntries((prev) =>
           prev.map((e) =>
             e.media.externalId === media.externalId
@@ -197,18 +221,27 @@ export function LibraryClient({ initialEntries }: LibraryClientProps) {
     onLogSuccess: (_, variables) => {
       const targetLabel = getStatusLabel(variables.status);
       toast(`Moved to ${targetLabel}.`, {
+        description: variables.media.title,
         duration: 5000,
-        action: variables.meta?.previousStatus
-          ? {
-              label: "Undo",
-              onClick: () => {
-                logEntry({
-                  media: variables.media,
-                  status: variables.meta?.previousStatus as MediaStatus,
-                });
-              },
-            }
-          : undefined,
+        action:
+          !variables.meta?.isUndo && variables.meta?.previousStatus
+            ? {
+                label: "Undo",
+                onClick: () => {
+                  logEntry({
+                    media: variables.media,
+                    status: variables.meta?.previousStatus as MediaStatus,
+                    rating: variables.rating,
+                    reviewNote: variables.reviewNote,
+                    meta: {
+                      previousStatus: variables.status,
+                      entryId: variables.meta?.entryId,
+                      isUndo: true,
+                    },
+                  });
+                },
+              }
+            : undefined,
       });
     },
     onRemoveMutate: ({ id }) => {
@@ -217,11 +250,7 @@ export function LibraryClient({ initialEntries }: LibraryClientProps) {
       const timer = setTimeout(() => {
         fadeTimersRef.current.delete(id);
         setEntries((prev) => prev.filter((e) => e.id !== id));
-        setFadingEntryIds((prev) => {
-          const next = new Set(prev);
-          next.delete(id);
-          return next;
-        });
+        clearFadingState(id);
       }, 300);
       fadeTimersRef.current.set(id, timer);
     },
@@ -231,6 +260,7 @@ export function LibraryClient({ initialEntries }: LibraryClientProps) {
     onRemoveSuccess: (_, variables) => {
       const entry = variables.meta;
       toast("Removed from library.", {
+        description: entry?.media.title,
         duration: 5000,
         action: entry
           ? {
@@ -240,6 +270,8 @@ export function LibraryClient({ initialEntries }: LibraryClientProps) {
                   media: entry.media,
                   status: entry.status,
                   rating: entry.rating,
+                  reviewNote: entry.reviewNote ?? null,
+                  meta: { isUndo: true },
                 });
               },
             }
@@ -271,19 +303,34 @@ export function LibraryClient({ initialEntries }: LibraryClientProps) {
     .filter((e) => {
       if (activeTab !== "all" && e.status !== activeTab) return false;
       if (mediumFilter !== "all" && e.media.mediaType !== mediumFilter) return false;
-      if (normalizedQuery) {
-        const matchesTitle = e.media.title.toLowerCase().includes(normalizedQuery);
-        const matchesCreator = e.media.creator?.toLowerCase().includes(normalizedQuery);
-        if (!matchesTitle && !matchesCreator) return false;
-      }
-      return true;
+      return matchesSearchQuery(e, normalizedQuery);
     })
     .sort((a, b) => {
-      if (sortBy === "rating") return (b.rating ?? 0) - (a.rating ?? 0);
-      if (sortBy === "year") return (b.media.releaseYear ?? 0) - (a.media.releaseYear ?? 0);
-      if (sortBy === "title") return a.media.title.localeCompare(b.media.title);
+      if (sortBy === "rating") {
+        const diff = (b.rating ?? 0) - (a.rating ?? 0);
+        if (diff !== 0) return diff;
+        return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
+      }
+      if (sortBy === "year") {
+        const diff = (b.media.releaseYear ?? 0) - (a.media.releaseYear ?? 0);
+        if (diff !== 0) return diff;
+        return a.media.title.localeCompare(b.media.title);
+      }
+      if (sortBy === "title") {
+        return a.media.title.localeCompare(b.media.title);
+      }
       return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
     });
+
+  // When searching inside a status tab with zero hits here, count matches across all statuses
+  const matchesAcrossAllCount =
+    filteredEntries.length === 0 && normalizedQuery && activeTab !== "all"
+      ? entries.filter(
+          (e) =>
+            (mediumFilter === "all" || e.media.mediaType === mediumFilter) &&
+            matchesSearchQuery(e, normalizedQuery),
+        ).length
+      : 0;
 
   const totalPages = Math.max(1, Math.ceil(filteredEntries.length / PAGE_SIZE));
   const currentPage = Math.min(rawPage, totalPages);
@@ -326,7 +373,7 @@ export function LibraryClient({ initialEntries }: LibraryClientProps) {
         typeof window !== "undefined" &&
         window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       const rect = gridContainerRef.current.getBoundingClientRect();
-      const targetScrollY = window.scrollY + rect.top - 180;
+      const targetScrollY = window.scrollY + rect.top - 168;
 
       window.scrollTo({
         top: Math.max(0, targetScrollY),
@@ -346,6 +393,7 @@ export function LibraryClient({ initialEntries }: LibraryClientProps) {
         searchInput={searchInput}
         tabCounts={tabCounts}
         mediumCounts={mediumCounts}
+        resultCount={filteredEntries.length}
         hasActiveFilters={hasActiveFilters}
         searchInputRef={searchInputRef}
         onTabChange={handleTabChange}
@@ -355,24 +403,22 @@ export function LibraryClient({ initialEntries }: LibraryClientProps) {
         onClearFilters={handleClearFilters}
       />
 
-      {/* Grid Anchor for Scroll-to-Top on Page Change */}
-      <div ref={gridContainerRef} className="scroll-mt-48" />
-
       {/* Empty States OR 48-Item Paginated Grid */}
-      <div className="min-h-[50vh]">
+      <div ref={gridContainerRef} className="min-h-[50vh] scroll-mt-40">
         {filteredEntries.length === 0 ? (
           <LibraryEmptyState
             totalEntries={initialEntries.length}
             activeTab={activeTab}
             mediumFilter={mediumFilter}
             searchQuery={searchInput}
+            matchesAcrossAllCount={matchesAcrossAllCount}
             onOpenSearch={openSearch}
             onClearFilters={handleClearFilters}
             onTabChange={handleTabChange}
           />
         ) : (
           <div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-3 sm:gap-4 pt-1">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-4 sm:gap-5">
               {paginatedEntries.map((entry) => (
                 <div
                   key={entry.id}
@@ -386,13 +432,16 @@ export function LibraryClient({ initialEntries }: LibraryClientProps) {
                     mediaType={entry.media.mediaType}
                     posterUrl={entry.media.posterUrl}
                     releaseYear={entry.media.releaseYear}
+                    subtitle={buildCardSubtitle(entry, activeTab)}
                     currentStatus={entry.status}
-                    activeTab={activeTab}
+                    showStatusDot={false}
                     href={getMediaHref(entry.media)}
                     onQuickStatus={(status) =>
                       logEntry({
                         media: entry.media,
                         status,
+                        rating: entry.rating,
+                        reviewNote: entry.reviewNote,
                         meta: { previousStatus: entry.status, entryId: entry.id },
                       })
                     }

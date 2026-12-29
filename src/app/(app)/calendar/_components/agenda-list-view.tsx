@@ -51,7 +51,7 @@ export function AgendaListView({
             <div className="border-b border-border py-2 px-1 flex items-center justify-between">
               <h2 className="text-sm font-semibold tracking-tight text-foreground font-sans flex items-center gap-2">
                 {day === todayYmd && (
-                  <span className="size-2 rounded-full bg-brand animate-pulse" aria-hidden="true" />
+                  <span className="size-2 rounded-full bg-brand" aria-hidden="true" />
                 )}
                 <span>{headingLabel}</span>
               </h2>

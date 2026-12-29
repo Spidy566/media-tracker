@@ -53,71 +53,57 @@ export function LibraryPagination({
   const paginationRange = getPaginationRange(currentPage, totalPages);
 
   return (
-    <div className="mt-10 mb-16 flex flex-col items-center justify-center gap-3">
+    <div className="mt-10 mb-6 md:mb-10 flex flex-col items-center justify-center gap-3">
       <span className="text-xs text-muted-foreground font-mono tabular-nums">
         Showing {startItem}–{endItem} of {totalItems}
       </span>
 
       <Pagination>
-        <PaginationContent>
-          {/* Mobile View */}
-          <div className="flex sm:hidden items-center gap-3">
-            <PaginationItem>
-              <PaginationPrevious
-                onClick={() => onPageChange(currentPage - 1)}
-                disabled={currentPage <= 1}
-              />
-            </PaginationItem>
+        <PaginationContent className="gap-2 sm:gap-1.5">
+          <PaginationItem>
+            <PaginationPrevious
+              onClick={() => onPageChange(currentPage - 1)}
+              disabled={currentPage <= 1}
+            />
+          </PaginationItem>
+
+          {/* Compact page indicator on mobile only */}
+          <PaginationItem className="sm:hidden px-2">
             <span className="text-xs text-foreground font-mono tabular-nums">
               Page {currentPage} of {totalPages}
             </span>
-            <PaginationItem>
-              <PaginationNext
-                onClick={() => onPageChange(currentPage + 1)}
-                disabled={currentPage >= totalPages}
-              />
-            </PaginationItem>
-          </div>
+          </PaginationItem>
 
-          {/* Desktop View */}
-          <div className="hidden sm:flex items-center gap-1.5">
-            <PaginationItem>
-              <PaginationPrevious
-                onClick={() => onPageChange(currentPage - 1)}
-                disabled={currentPage <= 1}
-              />
-            </PaginationItem>
-
-            {paginationRange.map((page, index) => {
-              if (page === "...") {
-                const ellipsisKey = index < 3 ? "ellipsis-left" : "ellipsis-right";
-                return (
-                  <PaginationItem key={ellipsisKey}>
-                    <PaginationEllipsis />
-                  </PaginationItem>
-                );
-              }
-
+          {/* Full page links on sm+ */}
+          {paginationRange.map((page, index) => {
+            if (page === "...") {
+              const ellipsisKey = index < 3 ? "ellipsis-left" : "ellipsis-right";
               return (
-                <PaginationItem key={page}>
-                  <PaginationLink
-                    isActive={page === currentPage}
-                    aria-label={`Page ${page}`}
-                    onClick={() => onPageChange(page)}
-                  >
-                    {page}
-                  </PaginationLink>
+                <PaginationItem key={ellipsisKey} className="hidden sm:list-item">
+                  <PaginationEllipsis />
                 </PaginationItem>
               );
-            })}
+            }
 
-            <PaginationItem>
-              <PaginationNext
-                onClick={() => onPageChange(currentPage + 1)}
-                disabled={currentPage >= totalPages}
-              />
-            </PaginationItem>
-          </div>
+            return (
+              <PaginationItem key={page} className="hidden sm:list-item">
+                <PaginationLink
+                  isActive={page === currentPage}
+                  aria-label={`Page ${page}`}
+                  onClick={() => onPageChange(page)}
+                >
+                  {page}
+                </PaginationLink>
+              </PaginationItem>
+            );
+          })}
+
+          <PaginationItem>
+            <PaginationNext
+              onClick={() => onPageChange(currentPage + 1)}
+              disabled={currentPage >= totalPages}
+            />
+          </PaginationItem>
         </PaginationContent>
       </Pagination>
     </div>

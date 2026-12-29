@@ -1,3 +1,5 @@
+import type { MediaStatus } from "@/db/schema";
+
 export interface UnifiedSearchResult {
   externalId: string;
   mediaType: "movie" | "tv" | "game";
@@ -7,4 +9,5 @@ export interface UnifiedSearchResult {
   creator: string | null;
   summary: string | null;
   genres: string[];
+  currentStatus?: MediaStatus | null;
 }

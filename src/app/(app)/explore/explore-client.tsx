@@ -77,7 +77,7 @@ function ExploreFilterBar({
   onGenreChange: (genre: string | null) => void;
 }) {
   return (
-    <div className="sticky top-20 z-20 bg-background/85 backdrop-blur-md border-b border-border transition-colors">
+    <div className="sticky top-14.5 z-20 bg-background/85 backdrop-blur-md border-b border-border transition-colors">
       {/* Thin top loading bar during filter changes or related fetching */}
       {isFetching && (
         <div

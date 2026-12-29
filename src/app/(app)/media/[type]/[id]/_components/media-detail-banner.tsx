@@ -43,7 +43,7 @@ export function MediaDetailBanner({
             {/* Top dark gradient to ensure Back button contrast */}
             <div
               aria-hidden="true"
-              className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-background/80 via-background/30 to-transparent pointer-events-none z-10"
+              className="absolute inset-x-0 top-0 h-24 bg-linear-to-b from-background/80 via-background/30 to-transparent pointer-events-none z-10"
             />
 
             {/* Full-width backdrop image */}
@@ -62,7 +62,7 @@ export function MediaDetailBanner({
               />
             </div>
 
-            {/* Corner vignette & seamless bottom fade to bg-background (#0B0C0F) */}
+            {/* Corner vignette & seamless bottom fade to bg-background */}
             <BannerVignette />
           </>
         ) : !hidePosters && posterUrl ? (
@@ -90,7 +90,7 @@ export function MediaDetailBanner({
       {/* 2. Main Content Container (Pulls up over the backdrop) */}
       <div
         className={cn(
-          "max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative z-20 transition-all",
+          "max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative z-20 transition-transform",
           isCompact ? "mt-4 sm:mt-6" : "-mt-24 sm:-mt-36 lg:-mt-44",
         )}
       >

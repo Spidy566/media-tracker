@@ -149,11 +149,11 @@ export function DangerZoneCard({ user }: DangerZoneCardProps) {
 
         <Button
           type="button"
-          variant="destructive"
+          variant="outline"
           size="sm"
           onClick={handleLogout}
           disabled={isLoggingOut}
-          className="rounded-xl text-xs font-semibold cursor-pointer shrink-0"
+          className="rounded-lg text-xs font-semibold cursor-pointer shrink-0"
         >
           {isLoggingOut ? (
             <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" aria-hidden="true" />
