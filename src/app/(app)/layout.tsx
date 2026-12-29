@@ -20,7 +20,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         }}
         isAdmin={userIsAdmin}
       />
-      <main className="pt-20 pb-20 md:pb-0 flex-1 flex flex-col">{children}</main>
+      <main className="pt-14.5 pb-18 md:pb-0 flex-1 flex flex-col">{children}</main>
     </>
   );
 }

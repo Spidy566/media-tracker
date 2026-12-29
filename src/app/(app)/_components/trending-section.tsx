@@ -1,6 +1,5 @@
 "use client";
 
-import { Compass, Film, Gamepad2, Tv } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { MediaCard, type MediaStatus } from "@/components/media-card";
@@ -12,19 +11,21 @@ interface TrendingSectionProps {
   trendingMovies: UnifiedSearchResult[];
   trendingTv: UnifiedSearchResult[];
   trendingGames: UnifiedSearchResult[];
+  trackedStatusMap?: Record<string, MediaStatus | undefined>;
   onQuickStatus: (media: UnifiedSearchResult, status: MediaStatus) => void;
 }
 
 const TRENDING_TABS = [
-  { id: "movies", label: "Movies", exploreType: "movie", icon: Film },
-  { id: "tv", label: "TV", exploreType: "tv", icon: Tv },
-  { id: "games", label: "Games", exploreType: "game", icon: Gamepad2 },
+  { id: "movies", label: "Movies", exploreType: "movie" },
+  { id: "tv", label: "TV", exploreType: "tv" },
+  { id: "games", label: "Games", exploreType: "game" },
 ] as const;
 
 export function TrendingSection({
   trendingMovies,
   trendingTv,
   trendingGames,
+  trackedStatusMap = {},
   onQuickStatus,
 }: TrendingSectionProps) {
   const [activeTrendingTab, setActiveTrendingTab] = useState<"movies" | "tv" | "games">("movies");
@@ -38,59 +39,78 @@ export function TrendingSection({
 
   const exploreType = TRENDING_TABS.find((t) => t.id === activeTrendingTab)?.exploreType ?? "movie";
 
+  const handleTabKeyDown = (e: React.KeyboardEvent, idx: number) => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    const dir = e.key === "ArrowRight" ? 1 : -1;
+    const nextIdx = (idx + dir + TRENDING_TABS.length) % TRENDING_TABS.length;
+    setActiveTrendingTab(TRENDING_TABS[nextIdx].id);
+  };
+
   return (
-    <section aria-label="Trending This Week" className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-1">
-        <div className="flex items-center gap-3">
-          <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground flex items-center gap-2.5 font-sans">
-            <Compass className="size-4.5 text-brand" aria-hidden="true" />
-            <span>Trending This Week</span>
-          </h2>
+    <section
+      aria-label="Trending This Week"
+      id={`trending-panel-${activeTrendingTab}`}
+      role="tabpanel"
+      aria-labelledby={`trending-tab-${activeTrendingTab}`}
+    >
+      <ScrollRow
+        title={
+          <div className="flex flex-wrap items-baseline gap-5">
+            <h2 className="text-lg font-semibold tracking-tight text-foreground">
+              Trending This Week
+            </h2>
 
-          {/* Sub-tabs */}
-          <div className="flex items-center gap-1 bg-muted/50 p-1 rounded-xl border border-border">
-            {TRENDING_TABS.map(({ id, label, icon: Icon }) => {
-              const isActive = activeTrendingTab === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  aria-pressed={isActive}
-                  onClick={() => setActiveTrendingTab(id)}
-                  className={cn(
-                    "px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer flex items-center gap-1.5",
-                    isActive
-                      ? "bg-card text-foreground shadow-xs border border-border/80"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  <Icon className="size-3" aria-hidden="true" />
-                  <span>{label}</span>
-                </button>
-              );
-            })}
+            <div
+              className="flex items-center gap-4 border-b border-border"
+              role="tablist"
+              aria-label="Trending media type"
+            >
+              {TRENDING_TABS.map(({ id, label }, idx) => {
+                const isActive = activeTrendingTab === id;
+                return (
+                  <button
+                    key={id}
+                    id={`trending-tab-${id}`}
+                    type="button"
+                    role="tab"
+                    tabIndex={isActive ? 0 : -1}
+                    aria-selected={isActive}
+                    aria-controls={`trending-panel-${id}`}
+                    onKeyDown={(e) => handleTabKeyDown(e, idx)}
+                    onClick={() => setActiveTrendingTab(id)}
+                    className={cn(
+                      "-mb-px pb-1.5 text-xs font-semibold border-b-2 transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      isActive
+                        ? "text-foreground border-brand"
+                        : "text-muted-foreground border-transparent hover:text-foreground",
+                    )}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        </div>
-
-        <Link
-          href={`/explore?type=${exploreType}`}
-          className="text-[13px] font-medium text-muted-foreground hover:text-foreground transition flex items-center gap-1 self-start sm:self-auto"
-        >
-          <span>Explore all</span>
-          <span className="text-muted-foreground" aria-hidden="true">
-            &rarr;
-          </span>
-        </Link>
-      </div>
-
-      <ScrollRow>
+        }
+        action={
+          <Link
+            href={`/explore?type=${exploreType}`}
+            className="text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
+          >
+            Explore all &rarr;
+          </Link>
+        }
+        contentClassName="gap-4"
+      >
         {currentTrendingItems.map((item) => (
-          <div key={item.externalId} className="w-40 sm:w-48 shrink-0 snap-start select-none">
+          <div key={item.externalId} className="w-38 sm:w-44 lg:w-48 shrink-0">
             <MediaCard
               title={item.title}
               mediaType={item.mediaType}
               posterUrl={item.posterUrl}
               releaseYear={item.releaseYear}
+              currentStatus={trackedStatusMap[item.externalId] ?? null}
               href={getMediaHref(item)}
               allowedStatuses={["want_to", "doing", "done"]}
               onQuickStatus={(status) => onQuickStatus(item, status)}

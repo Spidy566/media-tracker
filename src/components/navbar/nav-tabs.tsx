@@ -22,7 +22,7 @@ export function NavTabs() {
   };
 
   return (
-    <nav className="hidden md:flex items-center gap-6" aria-label="Main Navigation">
+    <nav className="hidden md:flex items-center gap-6 h-full" aria-label="Main Navigation">
       {NAV_TABS.map((tab) => {
         const active = isTabActive(tab.href);
         return (
@@ -31,8 +31,10 @@ export function NavTabs() {
             href={tab.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "text-[16px] font-medium leading-none transition-colors duration-150 rounded-sm py-1 select-none outline-none focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0",
-              active ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+              "h-full flex items-center text-[13px] font-medium leading-none border-b-2 transition-colors duration-150 select-none outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+              active
+                ? "text-foreground border-brand"
+                : "text-muted-foreground border-transparent hover:text-foreground",
             )}
           >
             {tab.label}

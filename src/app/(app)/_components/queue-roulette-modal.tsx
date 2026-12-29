@@ -1,7 +1,9 @@
 "use client";
 
 import { Dices, Play, RefreshCw, X } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Dialog } from "radix-ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PosterImage } from "@/components/poster-image";
 import { getMediaTypeLabel } from "@/lib/media-formatters";
@@ -33,7 +35,6 @@ export function QueueRouletteModal({
     }
   }, []);
 
-  // Spin roulette logic
   const spin = useCallback(() => {
     if (entries.length === 0) return;
     clearSpinInterval();
@@ -66,117 +67,107 @@ export function QueueRouletteModal({
     return () => clearSpinInterval();
   }, [isOpen, entries.length, spin, clearSpinInterval]);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-md">
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="queue-roulette-title"
-        className="relative w-full max-w-md rounded-3xl border border-border bg-card p-6 shadow-2xl flex flex-col gap-5 animate-in fade-in zoom-in-95 duration-200"
-      >
-        {/* Close Button */}
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close modal"
-          className="absolute top-4 right-4 p-1.5 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground transition cursor-pointer"
-        >
-          <X className="size-4" aria-hidden="true" />
-        </button>
+    <Dialog.Root open={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/70 animate-in fade-in-0 duration-150" />
 
-        {/* Modal Header */}
-        <div className="flex items-center gap-2.5">
-          <div className="size-8 rounded-xl bg-brand/15 text-brand flex items-center justify-center">
-            <Dices className="size-4.5" aria-hidden="true" />
-          </div>
-          <div>
-            <h2 id="queue-roulette-title" className="text-base font-bold text-foreground font-sans">
-              Queue Roulette
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              Don&apos;t know what to watch or play? Let fate decide.
-            </p>
-          </div>
-        </div>
+        <Dialog.Content className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-[calc(100%-2rem)] max-w-md rounded-xl border border-input bg-card p-6 shadow-2xl shadow-black/50 flex flex-col gap-5 outline-none animate-in fade-in-0 zoom-in-95 duration-150">
+          <Dialog.Close asChild>
+            <button
+              type="button"
+              aria-label="Close modal"
+              className="absolute top-4 right-4 p-1.5 rounded-lg hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <X className="size-4" aria-hidden="true" />
+            </button>
+          </Dialog.Close>
 
-        {/* Selected Result */}
-        {entries.length === 0 ? (
-          <div className="py-8 text-center text-xs text-muted-foreground">
-            Your queue is empty! Add a few movies, TV series, or games to use the roulette.
-          </div>
-        ) : selectedEntry ? (
-          <div className="flex flex-col items-center text-center gap-3 py-2">
-            <div className="relative aspect-2/3 w-36 rounded-2xl overflow-hidden shadow-xl border border-border">
-              <PosterImage
-                src={selectedEntry.media.posterUrl}
-                title={selectedEntry.media.title}
-                mediaType={selectedEntry.media.mediaType}
-                sizes="150px"
-                className="object-cover"
-              />
+          <div className="flex items-center gap-2.5">
+            <div className="size-8 rounded-lg bg-secondary text-brand flex items-center justify-center shrink-0">
+              <Dices className="size-4.5" aria-hidden="true" />
             </div>
-
-            <div className="flex flex-col gap-1 items-center">
-              <span className="text-[10px] uppercase font-bold font-mono tabular-nums tracking-wider px-2 py-0.5 rounded-full bg-secondary border border-border text-muted-foreground">
-                {getMediaTypeLabel(selectedEntry.media.mediaType)} ·{" "}
-                {selectedEntry.media.releaseYear || "TBA"}
-              </span>
-              <h3 className="text-lg font-bold text-foreground tracking-tight font-sans">
-                {selectedEntry.media.title}
-              </h3>
-              {selectedEntry.media.summary && (
-                <p className="text-xs text-muted-foreground line-clamp-2 max-w-xs mt-1">
-                  {selectedEntry.media.summary}
-                </p>
-              )}
+            <div>
+              <Dialog.Title className="text-base font-bold text-foreground">
+                Queue Roulette
+              </Dialog.Title>
+              <Dialog.Description className="text-xs text-muted-foreground">
+                Pick a random title from your queue.
+              </Dialog.Description>
             </div>
+          </div>
 
-            {/* Actions */}
-            <div className="flex items-center gap-2 w-full pt-3">
-              <button
-                type="button"
-                disabled={isSpinning}
-                onClick={spin}
-                className="flex-1 py-2 px-3 rounded-xl border border-border bg-secondary hover:bg-muted text-foreground text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-50"
-              >
-                <RefreshCw
-                  className={`size-3.5 ${isSpinning ? "animate-spin" : ""}`}
-                  aria-hidden="true"
+          {entries.length === 0 ? (
+            <div className="py-8 text-center text-xs text-muted-foreground">
+              Your queue is empty. Save a few movies, TV series, or games to roll.
+            </div>
+          ) : selectedEntry ? (
+            <div className="flex flex-col items-center text-center gap-3 py-1">
+              <div className="relative aspect-2/3 w-36 rounded-lg overflow-hidden border border-border bg-muted">
+                <PosterImage
+                  src={selectedEntry.media.posterUrl}
+                  title={selectedEntry.media.title}
+                  mediaType={selectedEntry.media.mediaType}
+                  sizes="150px"
+                  className="object-cover"
                 />
-                Spin again
-              </button>
+              </div>
 
-              <button
-                type="button"
-                disabled={isSpinning}
-                onClick={() => {
-                  onStartDoing(selectedEntry);
-                  onClose();
-                  router.push(getMediaHref(selectedEntry.media));
-                }}
-                className="flex-1 py-2 px-3 rounded-xl bg-brand text-brand-foreground text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-brand/90 transition cursor-pointer active:scale-[0.98] shadow-sm disabled:opacity-50"
+              <div className="flex flex-col gap-1 items-center">
+                <span className="text-[11px] uppercase font-bold font-mono tabular-nums tracking-wider px-2 py-0.5 rounded-sm bg-muted border border-border text-muted-foreground">
+                  {getMediaTypeLabel(selectedEntry.media.mediaType)} ·{" "}
+                  {selectedEntry.media.releaseYear || "TBA"}
+                </span>
+                <h3 className="text-lg font-bold text-foreground tracking-tight">
+                  {selectedEntry.media.title}
+                </h3>
+                {selectedEntry.media.summary && (
+                  <p className="text-xs text-muted-foreground line-clamp-2 max-w-xs mt-0.5">
+                    {selectedEntry.media.summary}
+                  </p>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2 w-full pt-3">
+                <button
+                  type="button"
+                  disabled={isSpinning}
+                  onClick={spin}
+                  className="flex-1 py-2.5 px-3 rounded-lg border border-input bg-secondary hover:bg-muted text-foreground text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  <RefreshCw
+                    className={`size-3.5 ${isSpinning ? "animate-spin" : ""}`}
+                    aria-hidden="true"
+                  />
+                  Spin again
+                </button>
+
+                <button
+                  type="button"
+                  disabled={isSpinning}
+                  onClick={() => {
+                    onStartDoing(selectedEntry);
+                    onClose();
+                    router.push(getMediaHref(selectedEntry.media));
+                  }}
+                  className="flex-1 py-2.5 px-3 rounded-lg bg-brand text-brand-foreground text-xs font-bold flex items-center justify-center gap-1.5 hover:opacity-90 transition-opacity cursor-pointer active:scale-[0.98] disabled:opacity-50"
+                >
+                  <Play className="size-3.5 fill-current" aria-hidden="true" />
+                  Start now
+                </button>
+              </div>
+
+              <Link
+                href={getMediaHref(selectedEntry.media)}
+                onClick={onClose}
+                className="text-xs text-muted-foreground hover:text-foreground underline underline-offset-4 transition-colors"
               >
-                <Play className="size-3.5 fill-current" aria-hidden="true" />
-                Let&apos;s start!
-              </button>
+                View details without changing status
+              </Link>
             </div>
-          </div>
-        ) : null}
-      </div>
-    </div>
+          ) : null}
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }

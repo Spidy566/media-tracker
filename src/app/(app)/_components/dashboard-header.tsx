@@ -1,8 +1,6 @@
 "use client";
 
-import { Plus } from "lucide-react";
 import Link from "next/link";
-import { openSearch } from "@/hooks/use-search-modal";
 
 export interface LibraryCounts {
   doingCount: number;
@@ -17,76 +15,68 @@ interface DashboardHeaderProps {
 }
 
 export function DashboardHeader({ displayName, libraryCounts }: DashboardHeaderProps) {
-  return (
-    <section className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-border pb-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-6">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground font-sans">
-            Dashboard
-          </h1>
-          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-            Welcome back{displayName ? `, ${displayName}` : ""}.
-          </p>
-        </div>
+  const safeTotal = Math.max(libraryCounts.totalCount, 1);
 
-        <button
-          type="button"
-          onClick={openSearch}
-          className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-card hover:bg-muted border border-border text-foreground text-xs font-semibold transition cursor-pointer shadow-2xs hover:border-border/80 self-start sm:self-auto shrink-0"
-        >
-          <Plus className="size-3.5 text-brand stroke-[2.5]" aria-hidden="true" />
-          <span>Log Media</span>
-          <kbd className="hidden sm:inline-block ml-1 px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground bg-muted/60 border border-border rounded-md">
-            ⌘K
-          </kbd>
-        </button>
+  const bars = [
+    {
+      label: "Active",
+      count: libraryCounts.doingCount,
+      href: "/library?status=doing",
+      colorClass: "bg-brand",
+    },
+    {
+      label: "Queue",
+      count: libraryCounts.queueCount,
+      href: "/library?status=want_to",
+      colorClass: "bg-status-queue",
+    },
+    {
+      label: "Done",
+      count: libraryCounts.doneCount,
+      href: "/library?status=done",
+      colorClass: "bg-foreground",
+    },
+  ];
+
+  return (
+    <section className="flex flex-col sm:flex-row sm:items-end justify-between gap-5">
+      <div>
+        <h1 className="text-2xl sm:text-[34px] font-bold tracking-tight text-foreground leading-[1.05]">
+          Welcome back{displayName ? `, ${displayName}` : ""}
+        </h1>
+        <p className="text-xs sm:text-[13px] text-muted-foreground mt-1.5">
+          Private shelf · Movies, TV &amp; Games
+          {libraryCounts.totalCount > 0 && (
+            <span className="font-mono tabular-nums"> · {libraryCounts.totalCount} tracked</span>
+          )}
+        </p>
       </div>
 
-      {/* Live Counts Pulse Strip */}
-      <div className="flex items-center gap-1 sm:gap-1.5 p-1 rounded-2xl bg-card border border-border overflow-x-auto scrollbar-none shadow-2xs self-start lg:self-auto shrink-0">
-        <Link
-          href="/library?status=doing"
-          className="flex items-center gap-2 px-3 py-1.5 rounded-xl hover:bg-muted/70 text-xs transition cursor-pointer shrink-0"
-        >
-          <span className="size-2 rounded-full bg-status-doing shadow-xs shadow-status-doing animate-pulse shrink-0" />
-          <span className="text-muted-foreground font-medium">In Progress</span>
-          <span className="text-foreground font-semibold font-mono tabular-nums">
-            {libraryCounts.doingCount}
-          </span>
-        </Link>
-        <div className="w-px h-3.5 bg-border shrink-0" />
-        <Link
-          href="/library?status=want_to"
-          className="flex items-center gap-2 px-3 py-1.5 rounded-xl hover:bg-muted/70 text-xs transition cursor-pointer shrink-0"
-        >
-          <span className="size-2 rounded-full bg-status-queue shadow-xs shadow-status-queue shrink-0" />
-          <span className="text-muted-foreground font-medium">Queue</span>
-          <span className="text-foreground font-semibold font-mono tabular-nums">
-            {libraryCounts.queueCount}
-          </span>
-        </Link>
-        <div className="w-px h-3.5 bg-border shrink-0" />
-        <Link
-          href="/library?status=done"
-          className="flex items-center gap-2 px-3 py-1.5 rounded-xl hover:bg-muted/70 text-xs transition cursor-pointer shrink-0"
-        >
-          <span className="size-2 rounded-full bg-status-done shadow-xs shadow-status-done shrink-0" />
-          <span className="text-muted-foreground font-medium">Done</span>
-          <span className="text-foreground font-semibold font-mono tabular-nums">
-            {libraryCounts.doneCount}
-          </span>
-        </Link>
-        <div className="w-px h-3.5 bg-border shrink-0" />
-        <Link
-          href="/library"
-          className="flex items-center gap-2 px-3 py-1.5 rounded-xl hover:bg-muted/70 text-xs transition cursor-pointer shrink-0"
-        >
-          <span className="size-2 rounded-full bg-brand shadow-xs shadow-brand/40 shrink-0" />
-          <span className="text-muted-foreground font-medium">Total</span>
-          <span className="text-foreground font-semibold font-mono tabular-nums">
-            {libraryCounts.totalCount}
-          </span>
-        </Link>
+      {/* Proportional Extent Bars */}
+      <div className="flex items-end gap-4 sm:gap-5 shrink-0">
+        {bars.map((bar) => {
+          const pct = libraryCounts.totalCount > 0 ? Math.round((bar.count / safeTotal) * 100) : 0;
+          return (
+            <Link
+              key={bar.label}
+              href={bar.href}
+              className="group flex flex-col gap-1.5 w-22 sm:w-28 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background"
+            >
+              <span className="flex items-center justify-between text-[11px] font-mono tabular-nums">
+                <span className="text-muted-foreground group-hover:text-foreground transition-colors">
+                  {bar.label}
+                </span>
+                <span className="font-semibold text-foreground">{bar.count}</span>
+              </span>
+              <span className="block h-1 w-full bg-muted rounded-[2px] overflow-hidden">
+                <span
+                  className={`block h-full transition-all duration-300 ${bar.colorClass}`}
+                  style={{ width: `${bar.count > 0 ? Math.max(pct, 6) : 0}%` }}
+                />
+              </span>
+            </Link>
+          );
+        })}
       </div>
     </section>
   );

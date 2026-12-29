@@ -27,7 +27,7 @@ const geistMono = Geist_Mono({
 
 export const viewport: Viewport = {
   colorScheme: "dark",
-  themeColor: "#0B0C0F",
+  themeColor: "#110d16",
 };
 
 export const metadata: Metadata = {

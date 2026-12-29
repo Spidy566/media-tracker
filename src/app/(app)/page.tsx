@@ -61,8 +61,10 @@ export default async function HomePage() {
   const activeItems: LibraryEntry[] = [];
   const queueItems: LibraryEntry[] = [];
   const recentEntries: LibraryEntry[] = [];
+  const trackedStatusMap: Record<string, LibraryEntry["status"]> = {};
 
   for (const e of rawEntries) {
+    trackedStatusMap[e.media.externalId] = e.status;
     const posterUrl = normalizePosterUrl(e.media.posterUrl);
     const entry: LibraryEntry = {
       ...e,
@@ -108,6 +110,7 @@ export default async function HomePage() {
       trendingMovies={trendingMovies}
       trendingTv={trendingTv}
       trendingGames={trendingGames}
+      trackedStatusMap={trackedStatusMap}
       hiddenSections={hiddenSections}
     />
   );
